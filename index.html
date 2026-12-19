@@ -1,0 +1,2926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SKD Player - IPTV Media Player</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+  <style>
+    :root {
+      --bg-black: #000000;
+      --bg-sheet: #151517;
+      --bg-card: #1c1c1e;
+      --bg-card-2: #242426;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-primary: #ffffff;
+      --text-secondary: #8e8e93;
+      --accent-blue: #0a84ff;
+      --accent-red: #e51937;
+      --accent-live: #ff453a;
+      --accent-green: #30d158;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-black);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg-black);
+      overflow: hidden;
+      border-left: 1px solid #121212;
+      border-right: 1px solid #121212;
+    }
+
+    @media (max-width: 500px) {
+      #app { max-width: 100%; border: none; }
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--bg-black);
+      overflow: hidden;
+    }
+
+    .screen.active { display: flex; }
+
+    /* ---------------- 1. SPLASH SCREEN ---------------- */
+    #screen-splash {
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      animation: fadeOutSplash 0.4s ease 1.3s forwards;
+    }
+
+    @keyframes fadeOutSplash {
+      to { opacity: 0; visibility: hidden; pointer-events: none; }
+    }
+
+    .brand-logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: popIn 0.55s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.86); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .brand-wordmark {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .brand-wordmark .red { color: var(--accent-red); }
+    .brand-wordmark .white { color: #ffffff; }
+
+    /* ---------------- 2. WELCOME SCREEN ---------------- */
+    #screen-welcome { padding: 24px 24px 36px; }
+    .welcome-title { font-size: 34px; font-weight: 800; margin-top: 14px; }
+
+    .welcome-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+
+    .welcome-icon { margin-bottom: 18px; opacity: 0.72; }
+    .welcome-center h2 { font-size: 19px; font-weight: 700; margin-bottom: 10px; }
+    .welcome-center p {
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--accent-blue);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 26px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.15s;
+    }
+    .pill-btn:active { transform: scale(0.97); opacity: 0.9; }
+    .pill-btn.wide { width: 240px; }
+
+    .or-divider {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 16px 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .or-divider::before, .or-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #2c2c2e;
+    }
+
+    .welcome-footnote { font-size: 12.5px !important; margin-top: 14px; margin-bottom: 0 !important; }
+
+    .demo-quick-btn {
+      margin-top: 22px;
+      background: transparent;
+      border: 1px solid #2c2c2e;
+      color: var(--text-secondary);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .demo-quick-btn:hover { color: #fff; border-color: #555; }
+
+    /* ---------------- 3. MAIN SCREEN ---------------- */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 10px;
+      gap: 10px;
+    }
+
+    .circle-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #1c1c1e;
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .circle-btn:active { background: #2c2c2e; }
+
+    .playlist-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      max-width: 55%;
+    }
+    .playlist-switcher span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .playlist-switcher .chevron {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #242426;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .top-actions { display: flex; gap: 8px; }
+
+    .category-bar {
+      display: flex;
+      gap: 8px;
+      padding: 6px 16px 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .category-bar::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      white-space: nowrap;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: #1c1c1e;
+      color: #e5e5ea;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    .cat-pill.active { background: #ffffff; color: var(--accent-red); }
+
+    .main-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 14px 104px;
+      scrollbar-width: thin;
+      scrollbar-color: #333 transparent;
+    }
+
+    .channel-list { display: flex; flex-direction: column; gap: 10px; }
+    .channel-list.grid-mode { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    .channel-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 12px;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .channel-card:active { background: #262629; transform: scale(0.99); }
+    .channel-list.grid-mode .channel-card { flex-direction: column; text-align: center; padding: 14px 10px; }
+
+    .ch-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 10px;
+      background: #0d0d0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      border: 1px solid #2a2a2e;
+    }
+    .ch-thumb img { width: 100%; height: 100%; object-fit: contain; background: #0d0d0f; }
+
+    .ch-meta { flex: 1; min-width: 0; width: 100%; }
+    .ch-name {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .ch-epg {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 8px;
+    }
+
+    .progress-track { width: 100%; height: 4px; border-radius: 4px; background: #3a3a3c; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent-blue); border-radius: 4px; }
+
+    .load-more-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #1c1c1e;
+      border: 1px solid #2e2e32;
+      color: var(--accent-blue);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .vod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .vod-card { background: var(--bg-card); border-radius: 12px; overflow: hidden; cursor: pointer; }
+    .vod-poster {
+      aspect-ratio: 2 / 3;
+      background: linear-gradient(145deg, #25252b, #111114);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .vod-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .vod-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 2;
+      background: rgba(0,0,0,0.78);
+      color: #ffd60a;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .vod-title {
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bottom Floating Nav */
+    .bottom-nav-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .bottom-pill {
+      pointer-events: auto;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: rgba(24, 24, 27, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 999px;
+      padding: 6px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 999px;
+      background: transparent;
+      border: none;
+      color: #d1d1d6;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-item.active { background: rgba(255,255,255,0.1); color: var(--accent-blue); }
+
+    .search-fab {
+      pointer-events: auto;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(28, 28, 32, 0.92);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    /* ---------------- 4. PORTRAIT PLAYER + EPG ---------------- */
+    .portrait-player-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #000;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .portrait-player-box video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+    .p-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 5;
+    }
+    .p-left-stack { display: flex; flex-direction: column; gap: 10px; }
+
+    .glass-pill-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(30, 30, 34, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+
+    .icon-action {
+      background: transparent;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-action.fav-active { color: var(--accent-red); }
+
+    .ios-spinner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(255,255,255,0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+      z-index: 4;
+    }
+    .ios-spinner.show { display: block; }
+    @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+    .epg-detail-body { flex: 1; overflow-y: auto; padding: 18px 16px 28px; }
+    .epg-header-row { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
+
+    .epg-ch-logo {
+      width: 78px;
+      height: 78px;
+      border-radius: 12px;
+      background: #fff;
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 20px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .epg-ch-logo img { width: 100%; height: 100%; object-fit: contain; background: #111; }
+
+    .epg-ch-info { flex: 1; min-width: 0; }
+    .epg-ch-info h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+    .epg-ch-info .now-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .epg-ch-info .now-left { font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+
+    .epg-desc {
+      font-size: 14px;
+      color: #d1d1d6;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #1e1e20;
+      margin-bottom: 16px;
+    }
+
+    .date-tabs { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 16px; }
+    .date-tab {
+      position: relative;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .date-tab.active { background: var(--accent-blue); color: #fff; }
+    .live-dot { position: absolute; top: -2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-live); }
+
+    .epg-schedule { display: flex; flex-direction: column; gap: 8px; }
+    .epg-row {
+      background: #141416;
+      border-radius: 14px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14.5px;
+      color: #e5e5ea;
+    }
+    .epg-row.airing { color: #e5534b; font-weight: 600; }
+
+    .wave-bars { display: inline-flex; align-items: center; gap: 2px; height: 14px; margin-left: 6px; }
+    .wave-bars span { width: 2.5px; background: #e5534b; border-radius: 2px; animation: wave 0.9s infinite ease-in-out alternate; }
+    .wave-bars span:nth-child(1) { height: 6px; animation-delay: 0s; }
+    .wave-bars span:nth-child(2) { height: 13px; animation-delay: 0.2s; }
+    .wave-bars span:nth-child(3) { height: 9px; animation-delay: 0.4s; }
+    .wave-bars span:nth-child(4) { height: 14px; animation-delay: 0.1s; }
+    @keyframes wave { from { transform: scaleY(0.4); } to { transform: scaleY(1); } }
+
+    /* ---------------- 5. FULLSCREEN PLAYER ---------------- */
+    #screen-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: none;
+      background: #000;
+      z-index: 80;
+    }
+    #fs-video-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #000;
+    }
+    #fs-video { width: 100%; height: 100%; object-fit: contain; transition: filter 0.1s; }
+
+    .fs-hud {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 22px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.1) 28%, rgba(0,0,0,0.12) 70%, rgba(0,0,0,0.82) 100%);
+      transition: opacity 0.25s;
+    }
+    .fs-hud.hidden { opacity: 0; pointer-events: none; }
+
+    .fs-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .fs-title-wrap { display: flex; align-items: center; gap: 14px; }
+    .fs-title-wrap h3 { font-size: 20px; font-weight: 800; }
+    .fs-title-wrap p { font-size: 13.5px; color: #d1d1d6; margin-top: 2px; }
+    .fs-top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .fs-middle { flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; position: relative; }
+
+    .v-slider-pill {
+      position: relative;
+      width: 46px;
+      height: 165px;
+      border-radius: 26px;
+      background: rgba(60, 60, 67, 0.55);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.2);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      touch-action: none;
+    }
+    .v-slider-fill { position: absolute; left: 0; right: 0; bottom: 0; background: #ffffff; transition: height 0.06s; }
+    .v-slider-icon { position: relative; z-index: 2; margin-bottom: 14px; pointer-events: none; }
+
+    .fs-center-controls { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .fs-channel-badge {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      background: #fff;
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+      overflow: hidden;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+    }
+    .fs-channel-badge img { width: 100%; height: 100%; object-fit: contain; background: #111; }
+
+    .fs-transport { display: flex; align-items: center; gap: 20px; }
+    .transport-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(80, 80, 88, 0.55);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .transport-btn.play-main { width: 60px; height: 60px; }
+
+    .fs-bottom { display: flex; flex-direction: column; gap: 12px; }
+    .fs-lock-row { display: flex; justify-content: flex-end; gap: 10px; }
+    .fs-scrub-row { display: flex; align-items: center; gap: 12px; font-size: 12.5px; font-weight: 600; color: #e5e5ea; }
+    .fs-scrub-bar {
+      flex: 1;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .fs-scrub-inner { width: 100%; height: 5px; background: rgba(255,255,255,0.35); border-radius: 4px; overflow: hidden; }
+    .fs-scrub-progress { width: 34%; height: 100%; background: var(--accent-blue); border-radius: 4px; }
+
+    .fs-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .tech-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tech-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(60, 60, 67, 0.58);
+      border: 1px solid rgba(255,255,255,0.18);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .more-channels-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(45, 45, 52, 0.72);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: var(--accent-blue);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fs-popover {
+      position: absolute;
+      top: 66px;
+      right: 22px;
+      width: 265px;
+      max-height: 75dvh;
+      overflow-y: auto;
+      background: rgba(42, 42, 46, 0.92);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 22px;
+      padding: 8px 0;
+      display: none;
+      z-index: 95;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .fs-popover.open { display: block; }
+
+    .pop-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+    }
+    .pop-item:hover { background: rgba(255,255,255,0.08); }
+    .pop-item-left { display: flex; align-items: center; gap: 12px; }
+    .pop-divider { height: 1px; background: rgba(255,255,255,0.1); margin: 4px 16px; }
+
+    .unlock-fab { position: absolute; right: 22px; bottom: 24px; z-index: 96; display: none; }
+    .unlock-fab.show { display: inline-flex; }
+
+    .channels-drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(330px, 85vw);
+      background: rgba(18, 18, 22, 0.94);
+      backdrop-filter: blur(24px);
+      border-left: 1px solid rgba(255,255,255,0.12);
+      transform: translateX(100%);
+      transition: transform 0.24s ease;
+      z-index: 97;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+    .channels-drawer.open { transform: translateX(0); }
+
+    /* ---------------- 6. PLAYLISTS MANAGER ---------------- */
+    #screen-manager { background: var(--bg-sheet); }
+    .manager-header { display: flex; align-items: center; justify-content: space-between; padding: 16px; }
+    .manager-header h2 { font-size: 18px; font-weight: 700; }
+
+    .manager-sub {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 20px 12px;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .reorder-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .reorder-btn.active { color: var(--accent-blue); }
+
+    .manager-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 16px 90px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .playlist-row {
+      background: var(--bg-card-2);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .playlist-row.selected-pl { border-color: var(--accent-blue); }
+    .pl-row-title { font-size: 16px; font-weight: 700; }
+    .pl-row-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
+    .manager-fab { position: absolute; right: 18px; bottom: 24px; }
+
+    /* ---------------- 7. MODALS & SHEETS ---------------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 90;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.center { align-items: center; padding: 20px; }
+
+    .sheet-modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 94dvh;
+      background: var(--bg-sheet);
+      border-radius: 28px 28px 0 0;
+      padding: 18px 18px 30px;
+      overflow-y: auto;
+      animation: slideUp 0.22s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .close-pill {
+      background: #242426;
+      border: 1px solid var(--border-subtle);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sheet-title { font-size: 32px; font-weight: 800; margin-bottom: 18px; }
+    .field-label { font-size: 15px; font-weight: 600; color: #9a9aa0; margin: 0 0 10px 6px; }
+
+    .segmented-wrap { background: #202022; border-radius: 22px; padding: 10px; margin-bottom: 20px; }
+    .segmented { display: grid; grid-template-columns: repeat(3, 1fr); background: #2b2b2e; border-radius: 999px; padding: 3px; }
+    .seg-btn {
+      background: transparent;
+      border: none;
+      color: #d1d1d6;
+      padding: 8px 6px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg-btn.active { background: #636366; color: #fff; }
+
+    .input-card { background: #202022; border-radius: 22px; padding: 4px 16px; margin-bottom: 16px; }
+    .input-row { padding: 13px 0; border-bottom: 1px solid #2e2e32; }
+    .input-row:last-child { border-bottom: none; }
+    .input-row input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 15px;
+      font-family: inherit;
+    }
+    .input-row input::placeholder { color: #6e6e73; }
+
+    .select-card {
+      background: #202022;
+      border-radius: 22px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .select-card span { font-size: 15.5px; font-weight: 500; }
+    .select-card select { background: transparent; border: none; color: #9a9aa0; font-size: 15px; outline: none; cursor: pointer; }
+    .select-card select option { background: #1c1c1e; color: #fff; }
+
+    .helper-text { font-size: 12.5px; line-height: 1.45; color: #8e8e93; padding: 0 10px; margin-bottom: 16px; }
+
+    .status-banner {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+    .status-banner.info { display: block; background: rgba(10,132,255,0.16); color: #7cc4ff; border: 1px solid rgba(10,132,255,0.35); }
+    .status-banner.error { display: block; background: rgba(255,69,58,0.16); color: #ff8a80; border: 1px solid rgba(255,69,58,0.35); }
+    .status-banner.success { display: block; background: rgba(48,209,88,0.16); color: #7ef29a; border: 1px solid rgba(48,209,88,0.35); }
+
+    .add-action-card {
+      width: 100%;
+      background: #202022;
+      border: none;
+      border-radius: 22px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--accent-blue);
+      font-size: 16.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 16px;
+    }
+    .add-action-card:disabled { opacity: 0.6; cursor: wait; }
+    .add-action-card:active { background: #2a2a2e; }
+
+    .make-sure-box { background: #202022; border-radius: 20px; padding: 14px 16px; font-size: 13px; color: #9a9aa0; }
+
+    .context-card {
+      width: 260px;
+      background: rgba(38, 38, 42, 0.96);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 22px;
+      padding: 10px 0;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+    }
+    .context-head { padding: 8px 18px 10px; font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+    .context-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 18px;
+      font-size: 15.5px;
+      cursor: pointer;
+    }
+    .context-btn:hover { background: rgba(255,255,255,0.08); }
+    .context-btn.danger { color: #ff453a; }
+
+    #toast {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(34, 34, 38, 0.96);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s;
+      z-index: 200;
+      text-align: center;
+      max-width: 90vw;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #modal-search .sheet-modal { height: 85dvh; }
+    .search-input-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #242426;
+      border-radius: 14px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+    }
+    .search-input-bar input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 15.5px; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 1. SPLASH SCREEN -->
+    <section id="screen-splash" class="screen active">
+      <div class="brand-logo-wrap">
+        <svg width="110" height="106" viewBox="0 0 120 116" fill="none">
+          <path d="M26 24C26 16.5 34.2 11.8 40.7 15.6L97.5 48.6C104 52.4 104 61.8 97.5 65.6L74 79.2" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M26 49V90C26 95 29.8 98 34 97" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="26" cy="35" r="11" fill="#E51937"/>
+          <path d="M35 96C46 84 48 52 55 52C60 52 61 73 66 73C71 73 74 56 79 56C83 56 86 70 92 70" stroke="#E51937" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-wordmark"><span class="red">SKD</span><span class="white">Player</span></div>
+      </div>
+    </section>
+
+    <!-- 2. WELCOME SCREEN -->
+    <section id="screen-welcome" class="screen">
+      <h1 class="welcome-title">Welcome</h1>
+      <div class="welcome-center">
+        <div class="welcome-icon">
+          <svg width="56" height="44" viewBox="0 0 56 44" fill="none">
+            <circle cx="5" cy="7" r="3.5" fill="#9A9AA0"/>
+            <rect x="14" y="4.5" width="38" height="5" rx="2.5" fill="#9A9AA0"/>
+            <circle cx="5" cy="22" r="3.5" fill="#9A9AA0"/>
+            <rect x="14" y="19.5" width="38" height="5" rx="2.5" fill="#9A9AA0"/>
+            <circle cx="5" cy="37" r="3.5" fill="#9A9AA0"/>
+            <rect x="14" y="34.5" width="38" height="5" rx="2.5" fill="#9A9AA0"/>
+          </svg>
+        </div>
+        <h2>No Playlists were Found</h2>
+        <p>SKD Player is just a "Media Player", in order to use SKD Player you need to add your own playlist.</p>
+        <button class="pill-btn" onclick="openAddPlaylistModal()">Add a Playlist</button>
+
+        <div class="or-divider">OR</div>
+
+        <button class="pill-btn wide" style="margin-bottom: 12px;" onclick="openAccountModal('login')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 4a3.5 3.5 0 1 1-3.5 3.5A3.5 3.5 0 0 1 12 6zm0 13.2a7.5 7.5 0 0 1-5.8-2.7c.1-1.9 3.9-3 5.8-3s5.7 1.1 5.8 3A7.5 7.5 0 0 1 12 19.2z"/></svg>
+          Login and Activate
+        </button>
+
+        <button class="pill-btn wide" onclick="openAccountModal('code')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 14.5l5-5M10 9.5h4.5V14"/></svg>
+          Management Code
+        </button>
+
+        <p class="welcome-footnote">You can login to your SKD Player account to manage your device directly from our online dashboard and add your playlist there.</p>
+
+        <button class="demo-quick-btn" onclick="loadDemoPlaylist()">Load Demo Channels (Test UI)</button>
+      </div>
+    </section>
+
+    <!-- 3. MAIN SCREEN -->
+    <section id="screen-main" class="screen">
+      <header class="top-bar">
+        <button class="circle-btn" onclick="openManager()" title="Playlists Manager">
+          <svg width="22" height="22" viewBox="0 0 120 116" fill="none">
+            <path d="M26 24C26 16.5 34.2 11.8 40.7 15.6L97.5 48.6C104 52.4 104 61.8 97.5 65.6L74 79.2" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+            <path d="M26 49V90" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+            <circle cx="26" cy="35" r="12" fill="#E51937"/>
+            <path d="M35 96C46 84 48 52 55 52C60 52 61 73 66 73C71 73 74 56 79 56C83 56 86 70 92 70" stroke="#E51937" stroke-width="12" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <button class="playlist-switcher" onclick="openManager()">
+          <span id="active-playlist-title">Live Tv</span>
+          <span class="chevron">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9a9aa0" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+        </button>
+
+        <div class="top-actions">
+          <button class="circle-btn" onclick="cycleSort()" title="Sort Channels">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>
+          </button>
+          <button class="circle-btn" onclick="toggleViewMode()" title="List / Grid View">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="category-bar" class="category-bar"></div>
+      <main id="main-content" class="main-scroll"></main>
+
+      <div class="bottom-nav-wrap">
+        <nav class="bottom-pill">
+          <button class="nav-item" data-tab="home" onclick="switchTab('home')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+            <span>Home</span>
+          </button>
+          <button class="nav-item active" data-tab="live" onclick="switchTab('live')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            <span>Live TV</span>
+          </button>
+          <button class="nav-item" data-tab="movies" onclick="switchTab('movies')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm1-3l3 3H5L2 3h3zm6 0l3 3h-3L8 3h3zm6 0l3 3h-3l-3-3h3z"/></svg>
+            <span>Movies</span>
+          </button>
+          <button class="nav-item" data-tab="shows" onclick="switchTab('shows')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="14" rx="2.5"/><polygon points="10,8 16,11 10,14" fill="#000"/><path d="M8 21h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span>TV Shows</span>
+          </button>
+        </nav>
+
+        <button class="search-fab" onclick="openSearchModal()" title="Search">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. PORTRAIT PLAYER + EPG SCREEN -->
+    <section id="screen-epg" class="screen">
+      <div class="portrait-player-box">
+        <video id="epg-video" playsinline autoplay></video>
+        <div id="epg-spinner" class="ios-spinner"></div>
+
+        <div class="p-overlay-top">
+          <div class="p-left-stack">
+            <button class="circle-btn" style="background:rgba(30,30,34,0.75);" onclick="closePortraitPlayer()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="circle-btn" style="background:rgba(30,30,34,0.75);" onclick="showToast('Cast / AirPlay searching for nearby devices...')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
+            </button>
+          </div>
+
+          <div class="glass-pill-group">
+            <button id="epg-fav-btn" class="icon-action" onclick="toggleFavoriteCurrent()" title="Favorite">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.3l7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            </button>
+            <button class="icon-action" onclick="triggerPiP('epg-video')" title="Picture in Picture">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="8" height="6" rx="1" fill="currentColor"/></svg>
+            </button>
+            <button class="icon-action" onclick="openFullscreenPlayer()" title="Fullscreen">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="epg-detail-body">
+        <div class="epg-header-row">
+          <div id="epg-logo-box" class="epg-ch-logo">4K</div>
+          <div class="epg-ch-info">
+            <h2 id="epg-channel-name">Channel</h2>
+            <div id="epg-now-show" class="now-title">Live Broadcast</div>
+            <div id="epg-now-left" class="now-left">60 minutes left</div>
+            <div class="progress-track"><div id="epg-progress-bar" class="progress-fill" style="width: 34%;"></div></div>
+          </div>
+        </div>
+
+        <p id="epg-description" class="epg-desc">24/7 Live IPTV Stream on SKD Player.</p>
+        <div id="epg-date-tabs" class="date-tabs"></div>
+        <div id="epg-schedule-list" class="epg-schedule"></div>
+      </div>
+    </section>
+
+    <!-- 5. FULLSCREEN LANDSCAPE PLAYER -->
+    <section id="screen-fullscreen" class="screen">
+      <div id="fs-video-stage" onclick="toggleFsHud()">
+        <video id="fs-video" playsinline autoplay></video>
+        <div id="fs-spinner" class="ios-spinner"></div>
+      </div>
+
+      <div id="fs-hud" class="fs-hud">
+        <div class="fs-top">
+          <div class="fs-title-wrap">
+            <button class="circle-btn" style="background:rgba(40,40,45,0.75);" onclick="closeFullscreenPlayer()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+            <div>
+              <h3 id="fs-channel-name">Channel</h3>
+              <p id="fs-show-name">Live Broadcast</p>
+            </div>
+          </div>
+
+          <div class="fs-top-right">
+            <button class="circle-btn" style="background:rgba(40,40,45,0.75);" onclick="showToast('Cast / AirPlay searching...')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
+            </button>
+
+            <div class="glass-pill-group">
+              <button class="icon-action" onclick="showStreamInfoToast()" title="Stream Info">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="11" y="10" width="2" height="7" fill="#000"/><circle cx="12" cy="7" r="1.2" fill="#000"/></svg>
+              </button>
+              <button class="icon-action" onclick="closeFullscreenPlayer()" title="EPG Guide">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M12 3v3M12 18v3"/></svg>
+              </button>
+              <button id="fs-fav-btn" class="icon-action" onclick="toggleFavoriteCurrent()" title="Favorite">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.3l7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+              </button>
+            </div>
+
+            <button class="circle-btn" style="background:rgba(40,40,45,0.75);" onclick="triggerPiP('fs-video')" title="PiP">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="8" height="6" rx="1" fill="currentColor"/></svg>
+            </button>
+
+            <button class="circle-btn" style="background:rgba(40,40,45,0.75);" onclick="toggleFsSettings(event)" title="Player Settings">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="fs-middle">
+          <div id="brightness-slider" class="v-slider-pill" title="Drag to adjust brightness">
+            <div id="brightness-fill" class="v-slider-fill" style="height: 85%;"></div>
+            <div class="v-slider-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="#FFD60A" stroke="#FFD60A" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            </div>
+          </div>
+
+          <div class="fs-center-controls">
+            <div id="fs-center-logo" class="fs-channel-badge">4K</div>
+            <div class="fs-transport">
+              <button class="transport-btn" onclick="zapChannel(-1)" title="Previous Channel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="3" height="14"/><polygon points="19,5 9,12 19,19"/></svg>
+              </button>
+              <button id="fs-play-btn" class="transport-btn play-main" onclick="togglePlayPause()" title="Play / Pause">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+              </button>
+              <button class="transport-btn" onclick="zapChannel(1)" title="Next Channel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="16" y="5" width="3" height="14"/><polygon points="5,5 15,12 5,19"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="volume-slider" class="v-slider-pill" title="Drag to adjust volume">
+            <div id="volume-fill" class="v-slider-fill" style="height: 80%;"></div>
+            <div class="v-slider-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="#0A84FF"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="#0A84FF" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="fs-bottom">
+          <div class="fs-lock-row">
+            <button class="circle-btn" style="width:36px;height:36px;background:rgba(40,40,45,0.75);" onclick="cycleSleepTimer()" title="Sleep Timer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
+            </button>
+            <button class="circle-btn" style="width:36px;height:36px;background:rgba(40,40,45,0.75);" onclick="toggleScreenLock(true)" title="Lock Screen">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+            </button>
+          </div>
+
+          <div class="fs-scrub-row">
+            <span id="fs-time-now">00:00:00</span>
+            <div class="fs-scrub-bar" onclick="seekFsVideo(event)">
+              <div class="fs-scrub-inner"><div id="fs-scrub-progress" class="fs-scrub-progress"></div></div>
+            </div>
+            <span id="fs-time-total">LIVE</span>
+          </div>
+
+          <div class="fs-meta-row">
+            <div class="tech-badges">
+              <span id="badge-res" class="tech-pill">Auto</span>
+              <span id="badge-fps" class="tech-pill">50 FPS</span>
+              <span id="badge-bitrate" class="tech-pill">2.9Mbps</span>
+            </div>
+            <button class="more-channels-btn" onclick="toggleChannelsDrawer(true)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="4" cy="18" r="1.5" fill="currentColor"/></svg>
+              More Channels
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button id="unlock-fab" class="circle-btn unlock-fab" style="background:rgba(40,40,45,0.85);" onclick="toggleScreenLock(false)" title="Unlock Controls">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.4-2"/></svg>
+      </button>
+
+      <div id="fs-settings-popover" class="fs-popover" onclick="event.stopPropagation()"></div>
+
+      <aside id="channels-drawer" class="channels-drawer" onclick="event.stopPropagation()">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <h3 style="font-size:18px;font-weight:700;">More Channels</h3>
+          <button class="close-pill" style="padding:5px 14px;font-size:13px;" onclick="toggleChannelsDrawer(false)">Close</button>
+        </div>
+        <div id="drawer-channel-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+      </aside>
+    </section>
+
+    <!-- 6. PLAYLISTS MANAGER -->
+    <section id="screen-manager" class="screen">
+      <div class="manager-header">
+        <button class="circle-btn" onclick="closeManager()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <h2>Playlists Manager</h2>
+        <div style="width:40px;"></div>
+      </div>
+
+      <div class="manager-sub">
+        <span id="manager-count">All Playlist (0)</span>
+        <button id="reorder-btn" class="reorder-btn" onclick="toggleReorderMode()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>
+          Re-Order
+        </button>
+      </div>
+
+      <div id="manager-list" class="manager-list"></div>
+
+      <button class="pill-btn manager-fab" onclick="openAddPlaylistModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M12 5v14M5 12h14"/></svg>
+        Add New Playlist
+      </button>
+    </section>
+  </div>
+
+  <!-- MODAL: ADD / EDIT PLAYLIST -->
+  <div id="modal-add-playlist" class="modal-backdrop" onclick="if(event.target===this) closeAddPlaylistModal()">
+    <div class="sheet-modal">
+      <div class="sheet-top">
+        <button class="close-pill" onclick="closeAddPlaylistModal()">Close</button>
+        <button id="top-save-btn" class="circle-btn" onclick="submitPlaylistForm()" title="Save Playlist">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <h2 id="sheet-modal-title" class="sheet-title">Add New Playlist</h2>
+
+      <div class="field-label">Playlist Type</div>
+      <div class="segmented-wrap">
+        <div class="segmented">
+          <button class="seg-btn active" data-type="m3u" onclick="setPlaylistType('m3u')">M3U &amp; EPG</button>
+          <button class="seg-btn" data-type="xc" onclick="setPlaylistType('xc')">XC API</button>
+          <button class="seg-btn" data-type="vod" onclick="setPlaylistType('vod')">V.O.D</button>
+        </div>
+      </div>
+
+      <div class="field-label">Playlist Information</div>
+
+      <!-- M3U FORM -->
+      <div id="form-m3u">
+        <div class="input-card">
+          <div class="input-row"><input id="m3u-name" type="text" placeholder="Playlist Name (e.g. Live Tv)" /></div>
+          <div class="input-row"><input id="m3u-url" type="text" placeholder="M3U Link (http://... or https://...)" autocomplete="off" /></div>
+          <div class="input-row"><input id="m3u-epg" type="text" placeholder="EPG Link (Optional)" autocomplete="off" /></div>
+          <div class="input-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:13px;color:#8e8e93;">Or upload .m3u/.m3u8 file:</span>
+            <input id="m3u-file" type="file" accept=".m3u,.m3u8,.txt" style="width:auto;font-size:12px;" onchange="handleLocalM3uFile(event)" />
+          </div>
+        </div>
+
+        <div class="select-card">
+          <span>V.O.D Type</span>
+          <select id="m3u-vod-type">
+            <option value="XC" selected>XC ↕</option>
+            <option value="M3U">M3U ↕</option>
+            <option value="Disabled">Disabled ↕</option>
+          </select>
+        </div>
+        <p class="helper-text">If set to "XC" the app will try to generate your XC credentials based on the first channel from your M3U file and use them to search for V.O.D.</p>
+
+        <div class="select-card">
+          <span>Catch-Up Type</span>
+          <select id="m3u-catchup-type">
+            <option value="Auto" selected>Auto ↕</option>
+            <option value="Default">Default ↕</option>
+            <option value="Flussonic">Flussonic ↕</option>
+            <option value="XC">Xtream Codes ↕</option>
+          </select>
+        </div>
+        <p class="helper-text">Auto - the app will search for any available catch-up in the M3U using the "timeshift=" parameter.</p>
+      </div>
+
+      <!-- XC API FORM -->
+      <div id="form-xc" class="hidden">
+        <div class="input-card">
+          <div class="input-row"><input id="xc-name" type="text" placeholder="Playlist Name (e.g. Live Tv)" /></div>
+          <div class="input-row"><input id="xc-portal" type="text" placeholder="Portal URL (e.g. http://domain.com:80)" autocomplete="off" /></div>
+          <div class="input-row"><input id="xc-user" type="text" placeholder="Username" autocomplete="off" /></div>
+          <div class="input-row"><input id="xc-pass" type="text" placeholder="Password" autocomplete="off" /></div>
+        </div>
+
+        <div class="select-card">
+          <span>EPG Type</span>
+          <select id="xc-epg-type" onchange="toggleXcCustomEpg()">
+            <option value="Playlist" selected>Playlist ↕</option>
+            <option value="Custom">Custom ↕</option>
+          </select>
+        </div>
+
+        <div id="xc-custom-epg-wrap" class="input-card hidden" style="margin-top:8px;">
+          <div class="input-row"><input id="xc-custom-epg" type="text" placeholder="Custom EPG XMLTV Link" /></div>
+        </div>
+
+        <p class="helper-text">
+          Playlist - The app will construct the EPG link from your XC credentials.<br><br>
+          Custom - You will be able to insert a custom EPG link.
+        </p>
+      </div>
+
+      <!-- VOD FORM -->
+      <div id="form-vod" class="hidden">
+        <div class="input-card">
+          <div class="input-row"><input id="vod-name" type="text" placeholder="Playlist Name" /></div>
+          <div class="input-row"><input id="vod-url" type="text" placeholder="V.O.D M3U Link" autocomplete="off" /></div>
+        </div>
+      </div>
+
+      <!-- Optional Custom Proxy -->
+      <details style="margin-bottom:14px;padding:0 4px;">
+        <summary style="font-size:13px;color:#8e8e93;cursor:pointer;">Advanced: Custom CORS Proxy (Optional)</summary>
+        <div class="input-card" style="margin-top:8px;margin-bottom:4px;">
+          <div class="input-row">
+            <input id="custom-proxy-url" type="text" placeholder="e.g. https://your-worker.workers.dev/?url=" />
+          </div>
+        </div>
+        <p class="helper-text" style="margin-bottom:4px;">Leave blank to automatically use built-in SKD Vercel Proxy (/api/proxy).</p>
+      </details>
+
+      <!-- Live Status / Error Box -->
+      <div id="form-status" class="status-banner"></div>
+
+      <button id="submit-playlist-btn" class="add-action-card" onclick="submitPlaylistForm()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
+        <span id="submit-playlist-label">Add Playlist</span>
+      </button>
+
+      <div class="field-label" style="font-size:13px;">Make Sure</div>
+      <div class="make-sure-box">* The name doesn't contain special characters (@#%$/)<br>* Built-in Vercel proxy (/api/proxy) is used automatically for HTTP links.</div>
+    </div>
+  </div>
+
+  <!-- MODAL: PLAYLIST CONTEXT MENU -->
+  <div id="modal-context" class="modal-backdrop center" onclick="if(event.target===this) closeContextMenu()">
+    <div class="context-card">
+      <div id="ctx-title" class="context-head">Live Tv</div>
+      <button class="context-btn" onclick="ctxForceUpdate()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        Force Update
+      </button>
+      <button class="context-btn" onclick="ctxEditPlaylist()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+        Edit Playlist
+      </button>
+      <button class="context-btn danger" onclick="ctxDeletePlaylist()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/></svg>
+        Delete Playlist
+      </button>
+      <button class="context-btn" onclick="ctxSubscriptionInfo()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        Subscription Info
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: DIALOG -->
+  <div id="modal-dialog" class="modal-backdrop center" onclick="if(event.target===this) closeDialogModal()">
+    <div class="context-card" style="width:min(340px, 92vw);padding:20px;">
+      <h3 id="dialog-title" style="font-size:19px;font-weight:700;margin-bottom:8px;">SKD Player</h3>
+      <div id="dialog-body" style="font-size:14px;color:#c7c7cc;line-height:1.5;margin-bottom:18px;"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="close-pill" onclick="closeDialogModal()">Close</button>
+        <button id="dialog-confirm-btn" class="pill-btn" style="padding:8px 20px;font-size:14px;">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SEARCH -->
+  <div id="modal-search" class="modal-backdrop" onclick="if(event.target===this) closeSearchModal()">
+    <div class="sheet-modal">
+      <div class="sheet-top">
+        <h3 style="font-size:20px;font-weight:800;">Search SKD Player</h3>
+        <button class="close-pill" onclick="closeSearchModal()">Close</button>
+      </div>
+      <div class="search-input-bar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search-input" type="text" placeholder="Search channels, movies, shows..." oninput="renderSearchResults()" />
+      </div>
+      <div id="search-results" class="channel-list"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    /* ================= INDEXEDDB STORAGE (SUPPORTS HUGE PLAYLISTS) ================= */
+    const DB_NAME = 'SKDPlayerDB';
+    const STORE_NAME = 'appState';
+    const STORAGE_KEY = 'skd_player_state_v2';
+    const PUBLIC_TEST_HLS = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+    const PUBLIC_TEST_HLS_2 = 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8';
+
+    let state = {
+      playlists: [],
+      activePlaylistId: null,
+      favorites: [],
+      watchedHistory: [],
+      customProxy: ''
+    };
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadState() {
+      try {
+        const db = await openDB();
+        const saved = await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(STORAGE_KEY);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        if (saved && Array.isArray(saved.playlists)) {
+          state = { ...state, ...saved };
+          return;
+        }
+      } catch (e) {}
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+
+    async function saveState() {
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(state, STORAGE_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        return;
+      } catch (e) {}
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    /* ================= RUNTIME VARS ================= */
+    let currentTab = 'live';
+    let currentCategory = '';
+    let currentCategoriesList = [];
+    let visibleLimit = 100;
+    let sortMode = 0;
+    let gridMode = false;
+    let reorderMode = false;
+    let activeChannel = null;
+    let editingPlaylistId = null;
+    let contextPlaylistId = null;
+    let currentFormType = 'm3u';
+    let uploadedM3uText = '';
+    let hlsInstance = null;
+    let fsHudTimeout = null;
+    let fsLocked = false;
+    let currentAspect = 'Auto';
+    let sleepTimerMin = 0;
+    let bitrateInterval = null;
+    let selectedEpgDay = 1;
+    let isSubmitting = false;
+
+    /* ================= SMART FETCH WITH VERCEL PROXY + FALLBACKS ================= */
+    function normalizeUrl(raw) {
+      let u = (raw || '').trim();
+      if (!u) return '';
+      if (!/^https?:\/\//i.test(u)) u = 'http://' + u;
+      return u;
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        const text = await res.text();
+        if (!res.ok) {
+          let errMsg = 'HTTP ' + res.status;
+          try {
+            const parsed = JSON.parse(text);
+            if (parsed && parsed.error) errMsg = parsed.error;
+          } catch (e) {}
+          throw new Error(errMsg);
+        }
+        return text;
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    async function smartFetchText(targetUrl, onProgress) {
+      const customProxy = (document.getElementById('custom-proxy-url')?.value || state.customProxy || '').trim();
+      const attempts = [];
+
+      if (customProxy) {
+        attempts.push({
+          label: 'Connecting via Custom Proxy...',
+          url: customProxy.includes('=') || customProxy.endsWith('/')
+            ? customProxy + encodeURIComponent(targetUrl)
+            : customProxy + '/' + encodeURIComponent(targetUrl),
+          timeout: 18000,
+          isInternalProxy: false
+        });
+      }
+
+      if (location.protocol === 'https:' || location.protocol === 'http:') {
+        attempts.push({
+          label: 'Connecting via SKD Server Proxy...',
+          url: '/api/proxy?url=' + encodeURIComponent(targetUrl),
+          timeout: 20000,
+          isInternalProxy: true
+        });
+      }
+
+      // Direct fetch only if same protocol or not mixed-content blocked
+      if (!(location.protocol === 'https:' && /^http:\/\//i.test(targetUrl))) {
+        attempts.push({ label: 'Connecting directly to server...', url: targetUrl, timeout: 10000 });
+      }
+
+      attempts.push({ label: 'Trying Backup Proxy 1/2...', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl), timeout: 14000 });
+      attempts.push({ label: 'Trying Backup Proxy 2/2...', url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl), timeout: 14000 });
+
+      let lastError = 'Connection failed';
+      let missingVercelProxy = false;
+
+      for (const step of attempts) {
+        try {
+          if (onProgress) onProgress(step.label);
+          const text = await fetchWithTimeout(step.url, step.timeout);
+          if (step.isInternalProxy && /^\s*<!doctype html/i.test(text)) {
+            missingVercelProxy = true;
+            throw new Error('api/proxy.js not found on Vercel');
+          }
+          if (text && text.trim().length > 0) return text;
+        } catch (err) {
+          if (step.isInternalProxy && /404/i.test(err.message || '')) {
+            missingVercelProxy = true;
+          }
+          lastError = err.name === 'AbortError' ? 'Server timed out' : (err.message || 'Blocked');
+        }
+      }
+
+      if (missingVercelProxy) {
+        throw new Error('Built-in proxy (/api/proxy.js) is missing in your GitHub repo. Add api/proxy.js and redeploy on Vercel.');
+      }
+      throw new Error(lastError);
+    }
+
+    /* ================= M3U & XC PARSERS ================= */
+    function parseM3U(text) {
+      const lines = text.split(/\r?\n/);
+      const channels = [];
+      let pending = null;
+      let extGrp = '';
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+
+        if (line.startsWith('#EXTINF')) {
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          const commaIdx = line.lastIndexOf(',');
+          const name = commaIdx > -1 ? line.slice(commaIdx + 1).trim() : '';
+          pending = {
+            id: 'ch_' + i + '_' + Math.random().toString(36).slice(2, 6),
+            name: name || ('Channel ' + (channels.length + 1)),
+            group: (groupMatch && groupMatch[1].trim()) ? groupMatch[1].trim() : (extGrp || 'General'),
+            logo: logoMatch ? logoMatch[1].trim() : '',
+            logoText: (name || 'TV').slice(0, 3).toUpperCase(),
+            logoBg: '#1c1c22',
+            logoColor: '#fff',
+            nowShow: 'No Information',
+            minutesLeft: 45,
+            progress: 25
+          };
+        } else if (line.startsWith('#EXTGRP:')) {
+          extGrp = line.slice(8).trim();
+          if (pending && pending.group === 'General') pending.group = extGrp;
+        } else if (!line.startsWith('#') && /^https?:\/\//i.test(line)) {
+          if (!pending) {
+            pending = {
+              id: 'ch_' + i + '_' + Math.random().toString(36).slice(2, 6),
+              name: 'Stream ' + (channels.length + 1),
+              group: extGrp || 'General',
+              logo: '',
+              logoText: 'TV',
+              logoBg: '#1c1c22',
+              logoColor: '#fff',
+              nowShow: 'No Information',
+              minutesLeft: 45,
+              progress: 25
+            };
+          }
+          pending.url = line;
+          channels.push(pending);
+          pending = null;
+        }
+      }
+      return channels;
+    }
+
+    function extractXcFromM3uUrl(url) {
+      try {
+        const u = new URL(url);
+        const user = u.searchParams.get('username');
+        const pass = u.searchParams.get('password');
+        if (user && pass) {
+          return { portal: `${u.protocol}//${u.host}`, username: user, password: pass };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function fetchXcPlaylist(portal, username, password, onProgress) {
+      const base = normalizeUrl(portal).replace(/\/+$/, '');
+      const authBase = `${base}/player_api.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
+
+      if (onProgress) onProgress('Authenticating XC API credentials...');
+      const authText = await smartFetchText(authBase, onProgress);
+      let authData;
+      try {
+        authData = JSON.parse(authText);
+      } catch (e) {
+        throw new Error('Server did not return valid XC JSON. Verify Portal URL, Username, and Password.');
+      }
+      if (authData.user_info && Number(authData.user_info.auth) === 0) {
+        throw new Error('Invalid XC Username or Password.');
+      }
+
+      let catMap = {};
+      try {
+        const catText = await smartFetchText(`${authBase}&action=get_live_categories`, () => onProgress('Loading Live TV categories...'));
+        const cats = JSON.parse(catText);
+        if (Array.isArray(cats)) {
+          cats.forEach(c => { catMap[String(c.category_id)] = c.category_name || 'Live TV'; });
+        }
+      } catch (e) {}
+
+      if (onProgress) onProgress('Loading Live TV channels...');
+      const streamsText = await smartFetchText(`${authBase}&action=get_live_streams`, onProgress);
+      const streams = JSON.parse(streamsText);
+      if (!Array.isArray(streams) || streams.length === 0) {
+        throw new Error('XC login succeeded, but 0 live channels were returned.');
+      }
+
+      const channels = streams.map(item => ({
+        id: 'xc_' + item.stream_id,
+        name: item.name || 'Live Channel',
+        group: catMap[String(item.category_id)] || 'Live TV',
+        logo: item.stream_icon || '',
+        logoText: (item.name || 'TV').slice(0, 3).toUpperCase(),
+        logoBg: '#1c1c22',
+        logoColor: '#fff',
+        url: `${base}/live/${encodeURIComponent(username)}/${encodeURIComponent(password)}/${item.stream_id}.m3u8`,
+        nowShow: 'No Information',
+        minutesLeft: 60,
+        progress: 30
+      }));
+
+      let movies = [];
+      let shows = [];
+      try {
+        if (onProgress) onProgress('Loading Movies & TV Shows...');
+        const vodText = await smartFetchText(`${authBase}&action=get_vod_streams`, null);
+        const vodArr = JSON.parse(vodText);
+        if (Array.isArray(vodArr)) {
+          movies = vodArr.slice(0, 300).map(m => ({
+            id: 'mv_' + m.stream_id,
+            name: m.name || 'Movie',
+            rating: m.rating ? String(m.rating).slice(0, 4) : 'HD',
+            poster: m.stream_icon || '',
+            group: 'Movies',
+            url: `${base}/movie/${encodeURIComponent(username)}/${encodeURIComponent(password)}/${m.stream_id}.${m.container_extension || 'mp4'}`
+          }));
+        }
+      } catch (e) {}
+
+      try {
+        const serText = await smartFetchText(`${authBase}&action=get_series`, null);
+        const serArr = JSON.parse(serText);
+        if (Array.isArray(serArr)) {
+          shows = serArr.slice(0, 300).map(s => ({
+            id: 'sh_' + s.series_id,
+            name: s.name || 'Series',
+            rating: s.rating ? String(s.rating).slice(0, 4) : 'TV',
+            poster: s.cover || '',
+            group: 'TV Shows',
+            url: ''
+          }));
+        }
+      } catch (e) {}
+
+      let expiry = 'Active';
+      let status = 'Active';
+      if (authData.user_info) {
+        status = authData.user_info.status || 'Active';
+        if (authData.user_info.exp_date) {
+          const ts = Number(authData.user_info.exp_date);
+          expiry = ts ? new Date(ts * 1000).toLocaleDateString() : 'Unlimited';
+        }
+      }
+
+      return { channels, movies, shows, expiry, status };
+    }
+
+    /* ================= SAMPLE DEMO DATA ================= */
+    function buildDemoPlaylist() {
+      return {
+        id: 'pl_demo_' + Date.now(),
+        name: 'Live Tv',
+        type: 'm3u',
+        url: 'demo://skd-india-4k.m3u',
+        epgUrl: '',
+        createdAt: new Date().toLocaleDateString(),
+        expiry: '31 Dec 2027',
+        status: 'Active',
+        channels: [
+          {
+            id: 'ch_sun4k',
+            name: 'SUN TV 4K Ultra HD',
+            group: 'INDIA | ULTRA HD',
+            logoText: '4K',
+            logoBg: '#f4c542',
+            logoColor: '#111',
+            url: PUBLIC_TEST_HLS,
+            nowShow: 'நகைச்சுவை கலாட்டா',
+            minutesLeft: 121,
+            progress: 34,
+            desc: 'தொலைக்காட்சியில் சிறந்தவைகள்.',
+            epg: [
+              { time: '12:00 AM', title: 'நகைச்சுவை கலாட்டா', live: true },
+              { time: '03:00 AM', title: 'திரை தென்றல்', live: false },
+              { time: '04:00 AM', title: 'சுகமான ராகங்கள்', live: false },
+              { time: '05:00 AM', title: 'பக்தி பாடல்கள்', live: false },
+              { time: '05:30 AM', title: 'கந்த குரு கவசம்', live: false },
+              { time: '06:00 AM', title: 'ஆலய வழிபாடு', live: false }
+            ]
+          },
+          { id: 'ch_vijay', name: 'Vijay TV HD', group: 'INDIA | ULTRA HD', logoText: 'VTV', logoBg: '#1d4ed8', logoColor: '#fff', url: PUBLIC_TEST_HLS_2, nowShow: 'Super Singer Live', minutesLeft: 45, progress: 58 },
+          { id: 'ch_bb_hi', name: 'Bigg Boss Hindi 24/7 Live', group: 'Bigg Boss 24/7 Live', logoText: 'BB', logoBg: '#16161a', logoColor: '#38bdf8', url: PUBLIC_TEST_HLS, nowShow: 'No Information', minutesLeft: 60, progress: 18 },
+          { id: 'ch_bb_ta', name: 'Bigg Boss Tamil 24/7 Live', group: 'Bigg Boss 24/7 Live', logoText: 'BB', logoBg: '#16161a', logoColor: '#f43f5e', url: PUBLIC_TEST_HLS_2, nowShow: 'No Information', minutesLeft: 60, progress: 22 },
+          { id: 'ch_bb_ka', name: 'Bigg Boss Kannada 24/7 Live', group: 'Bigg Boss 24/7 Live', logoText: 'BB', logoBg: '#16161a', logoColor: '#a855f7', url: PUBLIC_TEST_HLS, nowShow: 'No Information', minutesLeft: 60, progress: 15 },
+          { id: 'ch_bb_ml', name: 'Bigg Boss Malayalam 24/7 Live', group: 'Bigg Boss 24/7 Live', logoText: 'BB', logoBg: '#16161a', logoColor: '#22c55e', url: PUBLIC_TEST_HLS_2, nowShow: 'No Information', minutesLeft: 60, progress: 30 },
+          { id: 'ch_bb_te', name: 'Bigg Boss Telugu 24/7 Live', group: 'Bigg Boss 24/7 Live', logoText: 'BB', logoBg: '#16161a', logoColor: '#eab308', url: PUBLIC_TEST_HLS, nowShow: 'No Information', minutesLeft: 60, progress: 40 },
+          { id: 'ch_bb_ba', name: 'Bigg Boss Bangla 24/7 Live', group: 'Bigg Boss 24/7 Live', logoText: 'BB', logoBg: '#16161a', logoColor: '#fb7185', url: PUBLIC_TEST_HLS_2, nowShow: 'No Information', minutesLeft: 60, progress: 12 }
+        ],
+        movies: [
+          { id: 'mv_1', name: 'Leo (4K Dolby)', rating: '4K', group: 'Tamil Movies', url: PUBLIC_TEST_HLS },
+          { id: 'mv_2', name: 'Vikram (FHD)', rating: 'FHD', group: 'Tamil Movies', url: PUBLIC_TEST_HLS_2 },
+          { id: 'mv_3', name: 'Jailer (4K HDR)', rating: '4K', group: 'Tamil Movies', url: PUBLIC_TEST_HLS }
+        ],
+        shows: [
+          { id: 'sh_1', name: 'Suzhal: The Vortex', rating: 'S1-S2', group: 'Tamil Series', url: PUBLIC_TEST_HLS },
+          { id: 'sh_2', name: 'Vilangu', rating: '8 EP', group: 'Tamil Series', url: PUBLIC_TEST_HLS_2 }
+        ]
+      };
+    }
+
+    async function loadDemoPlaylist() {
+      const demo = buildDemoPlaylist();
+      state.playlists.push(demo);
+      state.activePlaylistId = demo.id;
+      await saveState();
+      showToast('Demo playlist loaded!');
+      showScreen('screen-main');
+      renderMainScreen();
+    }
+
+    /* ================= NAVIGATION ================= */
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => {
+        if (s.id !== 'screen-splash') s.classList.remove('active');
+      });
+      document.getElementById(id).classList.add('active');
+    }
+
+    function getActivePlaylist() {
+      return state.playlists.find(p => p.id === state.activePlaylistId) || state.playlists[0] || null;
+    }
+
+    async function initApp() {
+      await loadState();
+      if (state.customProxy) {
+        document.getElementById('custom-proxy-url').value = state.customProxy;
+      }
+
+      setTimeout(() => {
+        document.getElementById('screen-splash').classList.remove('active');
+        if (state.playlists.length === 0) {
+          showScreen('screen-welcome');
+        } else {
+          if (!state.activePlaylistId) state.activePlaylistId = state.playlists[0].id;
+          showScreen('screen-main');
+          renderMainScreen();
+        }
+      }, 1500);
+
+      initVerticalSlider('brightness-slider', 'brightness-fill', 0.85, (val) => {
+        document.getElementById('fs-video').style.filter = `brightness(${(0.25 + val * 0.95).toFixed(2)})`;
+      });
+
+      initVerticalSlider('volume-slider', 'volume-fill', 0.8, (val) => {
+        const v = document.getElementById('fs-video');
+        v.volume = Math.max(0, Math.min(1, val));
+        v.muted = val < 0.02;
+      });
+    }
+
+    /* ================= ADD / EDIT PLAYLIST MODAL ================= */
+    function setFormStatus(type, message) {
+      const el = document.getElementById('form-status');
+      el.className = 'status-banner' + (type ? ' ' + type : '');
+      el.innerHTML = message || '';
+    }
+
+    function openAddPlaylistModal(editId = null) {
+      editingPlaylistId = editId;
+      uploadedM3uText = '';
+      isSubmitting = false;
+      setFormStatus('', '');
+      document.getElementById('m3u-file').value = '';
+      document.getElementById('submit-playlist-btn').disabled = false;
+      document.getElementById('sheet-modal-title').textContent = editId ? 'Edit Playlist' : 'Add New Playlist';
+      document.getElementById('submit-playlist-label').textContent = editId ? 'Save Changes' : 'Add Playlist';
+
+      if (editId) {
+        const pl = state.playlists.find(p => p.id === editId);
+        if (pl) {
+          setPlaylistType(pl.type || 'm3u');
+          if (pl.type === 'xc') {
+            document.getElementById('xc-name').value = pl.name || '';
+            document.getElementById('xc-portal').value = pl.portal || '';
+            document.getElementById('xc-user').value = pl.username || '';
+            document.getElementById('xc-pass').value = pl.password || '';
+            document.getElementById('xc-epg-type').value = pl.epgType || 'Playlist';
+            toggleXcCustomEpg();
+          } else if (pl.type === 'vod') {
+            document.getElementById('vod-name').value = pl.name || '';
+            document.getElementById('vod-url').value = pl.url || '';
+          } else {
+            document.getElementById('m3u-name').value = pl.name || '';
+            document.getElementById('m3u-url').value = pl.url || '';
+            document.getElementById('m3u-epg').value = pl.epgUrl || '';
+          }
+        }
+      } else {
+        setPlaylistType('m3u');
+        ['m3u-name','m3u-url','m3u-epg','xc-name','xc-portal','xc-user','xc-pass','xc-custom-epg','vod-name','vod-url']
+          .forEach(id => document.getElementById(id).value = '');
+      }
+      document.getElementById('modal-add-playlist').classList.add('open');
+    }
+
+    function closeAddPlaylistModal() {
+      if (isSubmitting) return;
+      document.getElementById('modal-add-playlist').classList.remove('open');
+    }
+
+    function setPlaylistType(type) {
+      currentFormType = type;
+      setFormStatus('', '');
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+      document.getElementById('form-m3u').classList.toggle('hidden', type !== 'm3u');
+      document.getElementById('form-xc').classList.toggle('hidden', type !== 'xc');
+      document.getElementById('form-vod').classList.toggle('hidden', type !== 'vod');
+    }
+
+    function toggleXcCustomEpg() {
+      const val = document.getElementById('xc-epg-type').value;
+      document.getElementById('xc-custom-epg-wrap').classList.toggle('hidden', val !== 'Custom');
+    }
+
+    function handleLocalM3uFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedM3uText = reader.result || '';
+        const nameInput = document.getElementById('m3u-name');
+        if (!nameInput.value.trim()) {
+          nameInput.value = file.name.replace(/\.[^.]+$/, '').replace(/[@#%$/]/g, ' ').trim();
+        }
+        setFormStatus('success', `File loaded: <strong>${escapeHtml(file.name)}</strong>. Tap "Add Playlist" below.`);
+      };
+      reader.readAsText(file);
+    }
+
+    async function submitPlaylistForm() {
+      if (isSubmitting) return;
+
+      let name = '';
+      let config = { type: currentFormType };
+      state.customProxy = (document.getElementById('custom-proxy-url').value || '').trim();
+
+      if (currentFormType === 'm3u') {
+        name = document.getElementById('m3u-name').value.trim() || 'Live Tv';
+        config.url = normalizeUrl(document.getElementById('m3u-url').value);
+        config.epgUrl = document.getElementById('m3u-epg').value.trim();
+        config.vodType = document.getElementById('m3u-vod-type').value;
+        config.catchUp = document.getElementById('m3u-catchup-type').value;
+        if (!config.url && !uploadedM3uText) {
+          return setFormStatus('error', 'Please enter an M3U link or upload a local .m3u file.');
+        }
+      } else if (currentFormType === 'xc') {
+        name = document.getElementById('xc-name').value.trim() || 'Live Tv';
+        config.portal = normalizeUrl(document.getElementById('xc-portal').value).replace(/\/+$/, '');
+        config.username = document.getElementById('xc-user').value.trim();
+        config.password = document.getElementById('xc-pass').value.trim();
+        config.epgType = document.getElementById('xc-epg-type').value;
+        config.epgUrl = document.getElementById('xc-custom-epg').value.trim();
+        if (!config.portal || !config.username || !config.password) {
+          return setFormStatus('error', 'Please enter Portal URL, Username, and Password.');
+        }
+      } else {
+        name = document.getElementById('vod-name').value.trim() || 'VOD Playlist';
+        config.url = normalizeUrl(document.getElementById('vod-url').value);
+        if (!config.url) {
+          return setFormStatus('error', 'Please enter a V.O.D M3U link.');
+        }
+      }
+
+      if (/[@#%$/]/.test(name)) {
+        return setFormStatus('error', 'Playlist Name cannot contain @ # % $ / characters.');
+      }
+
+      isSubmitting = true;
+      const submitBtn = document.getElementById('submit-playlist-btn');
+      const submitLabel = document.getElementById('submit-playlist-label');
+      submitBtn.disabled = true;
+      submitLabel.textContent = 'Loading Playlist...';
+      setFormStatus('info', 'Connecting to IPTV server...');
+
+      try {
+        let channels = [];
+        let movies = [];
+        let shows = [];
+        let expiry = 'Active';
+        let status = 'Active';
+
+        if (currentFormType === 'xc') {
+          const xcData = await fetchXcPlaylist(config.portal, config.username, config.password, (msg) => {
+            setFormStatus('info', msg);
+          });
+          channels = xcData.channels;
+          movies = xcData.movies;
+          shows = xcData.shows;
+          expiry = xcData.expiry;
+          status = xcData.status;
+        } else {
+          let m3uText = '';
+          if (uploadedM3uText) {
+            setFormStatus('info', 'Parsing uploaded M3U file...');
+            m3uText = uploadedM3uText;
+          } else {
+            try {
+              m3uText = await smartFetchText(config.url, (msg) => setFormStatus('info', msg));
+            } catch (fetchErr) {
+              const xcCreds = extractXcFromM3uUrl(config.url);
+              if (xcCreds) {
+                setFormStatus('info', 'Trying XC API credentials from M3U URL...');
+                const xcData = await fetchXcPlaylist(xcCreds.portal, xcCreds.username, xcCreds.password, (msg) => setFormStatus('info', msg));
+                channels = xcData.channels;
+                movies = xcData.movies;
+                shows = xcData.shows;
+                expiry = xcData.expiry;
+                status = xcData.status;
+              } else {
+                throw fetchErr;
+              }
+            }
+          }
+
+          if (m3uText) {
+            setFormStatus('info', 'Parsing channels...');
+            channels = parseM3U(m3uText);
+            if (!channels.length) {
+              throw new Error('Playlist downloaded, but 0 valid channels were found.');
+            }
+            if (currentFormType === 'vod') {
+              movies = channels.map(c => ({ id: c.id, name: c.name, rating: 'VOD', poster: c.logo, group: c.group, url: c.url }));
+            }
+          }
+        }
+
+        if (editingPlaylistId) {
+          const idx = state.playlists.findIndex(p => p.id === editingPlaylistId);
+          if (idx > -1) {
+            state.playlists[idx] = { ...state.playlists[idx], ...config, name, channels, movies, shows, expiry, status };
+          }
+        } else {
+          const newPl = {
+            id: 'pl_' + Date.now(),
+            name,
+            ...config,
+            createdAt: new Date().toLocaleDateString(),
+            expiry,
+            status,
+            channels,
+            movies,
+            shows
+          };
+          state.playlists.push(newPl);
+          state.activePlaylistId = newPl.id;
+        }
+
+        await saveState();
+        uploadedM3uText = '';
+        isSubmitting = false;
+        submitBtn.disabled = false;
+        submitLabel.textContent = editingPlaylistId ? 'Save Changes' : 'Add Playlist';
+
+        closeAddPlaylistModal();
+        currentCategory = '';
+        visibleLimit = 100;
+        showScreen('screen-main');
+        renderMainScreen();
+        showToast(`Added "${name}" (${channels.length} channels)`);
+      } catch (err) {
+        isSubmitting = false;
+        submitBtn.disabled = false;
+        submitLabel.textContent = editingPlaylistId ? 'Save Changes' : 'Add Playlist';
+        setFormStatus(
+          'error',
+          `<strong>Could not load playlist:</strong> ${escapeHtml(err.message)}`
+        );
+      }
+    }
+
+    /* ================= RENDER MAIN SCREEN ================= */
+    function switchTab(tab) {
+      currentTab = tab;
+      visibleLimit = 100;
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderMainScreen();
+    }
+
+    function cycleSort() {
+      sortMode = (sortMode + 1) % 3;
+      showToast(['Default Order', 'Sorted A → Z', 'Sorted Z → A'][sortMode]);
+      renderMainScreen();
+    }
+
+    function toggleViewMode() {
+      gridMode = !gridMode;
+      renderMainScreen();
+    }
+
+    function renderMainScreen() {
+      const pl = getActivePlaylist();
+      if (!pl) return showScreen('screen-welcome');
+
+      document.getElementById('active-playlist-title').textContent = pl.name;
+      const catBar = document.getElementById('category-bar');
+      const content = document.getElementById('main-content');
+
+      if (currentTab === 'live') {
+        const uniqueGroups = [...new Set(pl.channels.map(c => c.group || 'General'))];
+        currentCategoriesList = ['All Channels', 'Watched History', 'Favorites', ...uniqueGroups];
+        if (!currentCategoriesList.includes(currentCategory)) {
+          currentCategory = uniqueGroups[0] || 'All Channels';
+        }
+
+        catBar.classList.remove('hidden');
+        catBar.innerHTML = currentCategoriesList.map((cat, idx) => `
+          <button class="cat-pill ${cat === currentCategory ? 'active' : ''}" onclick="selectCategoryByIndex(${idx})">
+            ${escapeHtml(cat)}
+          </button>
+        `).join('');
+
+        let list = [];
+        if (currentCategory === 'All Channels') {
+          list = pl.channels;
+        } else if (currentCategory === 'Watched History') {
+          list = state.watchedHistory.map(id => pl.channels.find(c => c.id === id)).filter(Boolean);
+        } else if (currentCategory === 'Favorites') {
+          list = pl.channels.filter(c => state.favorites.includes(c.id));
+        } else {
+          list = pl.channels.filter(c => (c.group || 'General') === currentCategory);
+        }
+
+        if (sortMode === 1) list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+        if (sortMode === 2) list = [...list].sort((a, b) => b.name.localeCompare(a.name));
+
+        if (!list.length) {
+          content.innerHTML = `<div style="text-align:center;color:#8e8e93;padding:60px 20px;">No channels found in "${escapeHtml(currentCategory)}".</div>`;
+          return;
+        }
+
+        const sliced = list.slice(0, visibleLimit);
+        const hasMore = list.length > visibleLimit;
+
+        content.innerHTML =
+          `<div class="channel-list ${gridMode ? 'grid-mode' : ''}">` +
+          sliced.map(ch => renderChannelCard(ch)).join('') +
+          `</div>` +
+          (hasMore ? `<button class="load-more-btn" onclick="loadMoreChannels()">Load More (${list.length - visibleLimit} remaining)</button>` : '');
+      } else if (currentTab === 'movies' || currentTab === 'shows') {
+        catBar.classList.add('hidden');
+        const items = currentTab === 'movies' ? (pl.movies || []) : (pl.shows || []);
+        if (!items.length) {
+          content.innerHTML = `<div style="text-align:center;color:#8e8e93;padding:60px 20px;">No ${currentTab === 'movies' ? 'Movies' : 'TV Shows'} in this playlist.</div>`;
+          return;
+        }
+        content.innerHTML = `<div class="vod-grid">` + items.slice(0, 120).map(item => `
+          <div class="vod-card" onclick="playVodItem('${item.id}', '${currentTab}')">
+            <div class="vod-poster">
+              <span class="vod-badge">${escapeHtml(item.rating || 'HD')}</span>
+              ${item.poster ? `<img src="${escapeHtml(proxyImageIfNeeded(item.poster))}" loading="lazy" alt="" onerror="this.remove();" />` : `<svg width="34" height="34" viewBox="0 0 24 24" fill="rgba(255,255,255,0.22)"><polygon points="6,4 20,12 6,20"/></svg>`}
+            </div>
+            <div class="vod-title">${escapeHtml(item.name)}</div>
+          </div>
+        `).join('') + `</div>`;
+      } else {
+        catBar.classList.add('hidden');
+        const recent = state.watchedHistory.map(id => pl.channels.find(c => c.id === id)).filter(Boolean);
+        const favs = pl.channels.filter(c => state.favorites.includes(c.id));
+        content.innerHTML = `
+          <div style="margin-bottom:20px;">
+            <h3 style="font-size:18px;font-weight:800;margin-bottom:10px;">Continue Watching</h3>
+            ${recent.length ? `<div class="channel-list">${recent.slice(0, 5).map(renderChannelCard).join('')}</div>` : `<div style="color:#8e8e93;font-size:14px;">Start watching channels to see history here.</div>`}
+          </div>
+          <div>
+            <h3 style="font-size:18px;font-weight:800;margin-bottom:10px;">Favorite Channels</h3>
+            ${favs.length ? `<div class="channel-list">${favs.map(renderChannelCard).join('')}</div>` : `<div style="color:#8e8e93;font-size:14px;">Tap the heart icon inside any channel to pin favorites.</div>`}
+          </div>
+        `;
+      }
+    }
+
+    function proxyImageIfNeeded(url) {
+      if (!url) return '';
+      if (location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+        return '/api/proxy?url=' + encodeURIComponent(url);
+      }
+      return url;
+    }
+
+    function selectCategoryByIndex(idx) {
+      currentCategory = currentCategoriesList[idx] || 'All Channels';
+      visibleLimit = 100;
+      renderMainScreen();
+    }
+
+    function loadMoreChannels() {
+      visibleLimit += 100;
+      renderMainScreen();
+    }
+
+    function renderChannelCard(ch) {
+      const thumb = ch.logo
+        ? `<img src="${escapeHtml(proxyImageIfNeeded(ch.logo))}" loading="lazy" alt="" onerror="this.parentElement.textContent='${escapeHtml((ch.logoText || 'TV').slice(0,3))}'" />`
+        : `<span style="color:${ch.logoColor || '#fff'}">${escapeHtml(ch.logoText || 'TV')}</span>`;
+
+      return `
+        <div class="channel-card" onclick="openChannel('${ch.id}')">
+          <div class="ch-thumb" style="background:${ch.logoBg || '#141418'}">${thumb}</div>
+          <div class="ch-meta">
+            <div class="ch-name">${escapeHtml(ch.name)}</div>
+            <div class="ch-epg">${escapeHtml(ch.nowShow || 'No Information')}</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${ch.progress || 15}%"></div></div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ================= VIDEO ENGINE (AUTO-PROXY HTTP ON HTTPS) ================= */
+    function buildPlayableUrl(url) {
+      if (!url) return '';
+      const customProxy = (state.customProxy || '').trim();
+      if (location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+        if (customProxy) {
+          return customProxy.includes('=') || customProxy.endsWith('/')
+            ? customProxy + encodeURIComponent(url)
+            : customProxy + '/' + encodeURIComponent(url);
+        }
+        return '/api/proxy?url=' + encodeURIComponent(url);
+      }
+      return url;
+    }
+
+    function attachStream(videoEl, url, spinnerId) {
+      const spinner = document.getElementById(spinnerId);
+      if (spinner) spinner.classList.add('show');
+
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+
+      if (!url) {
+        if (spinner) spinner.classList.remove('show');
+        return showToast('No playable stream URL for this item.');
+      }
+
+      const playUrl = buildPlayableUrl(url);
+
+      videoEl.onplaying = () => { if (spinner) spinner.classList.remove('show'); updateStreamMetrics(videoEl); };
+      videoEl.onwaiting = () => { if (spinner) spinner.classList.add('show'); };
+      videoEl.onerror = () => { if (spinner) spinner.classList.remove('show'); };
+
+      const isHls = /\.m3u8(\?|$)/i.test(url);
+      if (isHls && window.Hls && Hls.isSupported()) {
+        hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
+        hlsInstance.loadSource(playUrl);
+        hlsInstance.attachMedia(videoEl);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
+        hlsInstance.on(Hls.Events.ERROR, (ev, data) => {
+          if (data.fatal) {
+            if (spinner) spinner.classList.remove('show');
+            showToast('Stream failed (offline, geo-blocked, or unsupported codec).');
+          }
+        });
+      } else {
+        videoEl.src = playUrl;
+        videoEl.play().catch(() => {});
+      }
+    }
+
+    function stopAllVideos() {
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      ['epg-video', 'fs-video'].forEach(id => {
+        const v = document.getElementById(id);
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      });
+      clearInterval(bitrateInterval);
+    }
+
+    /* ================= PORTRAIT PLAYER + EPG ================= */
+    function openChannel(channelId) {
+      const pl = getActivePlaylist();
+      if (!pl) return;
+      const ch = pl.channels.find(c => c.id === channelId);
+      if (!ch) return;
+
+      activeChannel = ch;
+      state.watchedHistory = [ch.id, ...state.watchedHistory.filter(id => id !== ch.id)].slice(0, 25);
+      saveState();
+
+      showScreen('screen-epg');
+      renderPortraitEpg();
+      attachStream(document.getElementById('epg-video'), ch.url, 'epg-spinner');
+    }
+
+    function playVodItem(itemId, kind) {
+      const pl = getActivePlaylist();
+      const list = kind === 'movies' ? pl.movies : pl.shows;
+      const item = list.find(x => x.id === itemId);
+      if (!item || !item.url) return showToast('Episode stream link not available in web preview.');
+      activeChannel = {
+        id: item.id,
+        name: item.name,
+        group: item.group,
+        logo: item.poster || '',
+        logoText: item.rating || 'HD',
+        logoBg: '#e51937',
+        logoColor: '#fff',
+        url: item.url,
+        nowShow: `${item.group} • On Demand`,
+        minutesLeft: 120,
+        progress: 12,
+        desc: 'Streaming via SKD Player VOD Engine.'
+      };
+      openFullscreenPlayer();
+    }
+
+    function renderPortraitEpg() {
+      const ch = activeChannel;
+      if (!ch) return;
+
+      const logoBox = document.getElementById('epg-logo-box');
+      logoBox.style.background = ch.logoBg || '#ffffff';
+      logoBox.style.color = ch.logoColor || '#000';
+      logoBox.innerHTML = ch.logo ? `<img src="${escapeHtml(proxyImageIfNeeded(ch.logo))}" alt="" onerror="this.remove();" />` : escapeHtml(ch.logoText || 'TV');
+
+      document.getElementById('epg-channel-name').textContent = ch.name;
+      document.getElementById('epg-now-show').textContent = ch.nowShow || 'Live Broadcast';
+      document.getElementById('epg-now-left').textContent = `${ch.minutesLeft || 60} minutes left`;
+      document.getElementById('epg-progress-bar').style.width = `${ch.progress || 30}%`;
+      document.getElementById('epg-description').textContent = ch.desc || '24/7 Live IPTV Stream on SKD Player.';
+      updateFavIcons();
+
+      const now = new Date();
+      const days = [-1, 0, 1].map(offset => {
+        const d = new Date(now);
+        d.setDate(now.getDate() + offset);
+        return `${d.toLocaleDateString('en-US', { weekday: 'short' })}, ${d.getDate()}`;
+      });
+
+      document.getElementById('epg-date-tabs').innerHTML = days.map((label, idx) => `
+        <button class="date-tab ${idx === selectedEpgDay ? 'active' : ''}" onclick="selectEpgDay(${idx})">
+          ${label}${idx === 1 ? '<span class="live-dot"></span>' : ''}
+        </button>
+      `).join('');
+
+      const schedule = ch.epg || [
+        { time: '12:00 AM', title: ch.nowShow || 'Live Broadcast', live: true },
+        { time: '03:00 AM', title: 'Late Night Classics', live: false },
+        { time: '05:00 AM', title: 'Morning Melodies', live: false },
+        { time: '06:30 AM', title: 'Devotional Hour', live: false },
+        { time: '08:00 AM', title: 'Prime News Bulletin', live: false }
+      ];
+
+      document.getElementById('epg-schedule-list').innerHTML = schedule.map(row => `
+        <div class="epg-row ${row.live && selectedEpgDay === 1 ? 'airing' : ''}">
+          <span>${row.time} &nbsp;-&nbsp; ${escapeHtml(row.title)}</span>
+          ${row.live && selectedEpgDay === 1 ? '<span class="wave-bars"><span></span><span></span><span></span><span></span></span>' : ''}
+        </div>
+      `).join('');
+    }
+
+    function selectEpgDay(idx) {
+      selectedEpgDay = idx;
+      renderPortraitEpg();
+    }
+
+    function closePortraitPlayer() {
+      stopAllVideos();
+      showScreen('screen-main');
+      renderMainScreen();
+    }
+
+    /* ================= FULLSCREEN PLAYER ================= */
+    function openFullscreenPlayer() {
+      if (!activeChannel) return;
+      document.getElementById('epg-video').pause();
+      showScreen('screen-fullscreen');
+
+      document.getElementById('fs-channel-name').textContent = activeChannel.name;
+      document.getElementById('fs-show-name').textContent = activeChannel.nowShow || 'Live Broadcast';
+
+      const badge = document.getElementById('fs-center-logo');
+      badge.style.background = activeChannel.logoBg || '#fff';
+      badge.style.color = activeChannel.logoColor || '#000';
+      badge.innerHTML = activeChannel.logo ? `<img src="${escapeHtml(proxyImageIfNeeded(activeChannel.logo))}" alt="" onerror="this.remove();" />` : escapeHtml(activeChannel.logoText || 'TV');
+
+      updateFavIcons();
+      applyAspectRatio(currentAspect);
+      attachStream(document.getElementById('fs-video'), activeChannel.url, 'fs-spinner');
+      renderDrawerChannels();
+      showFsHud();
+
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+
+      clearInterval(bitrateInterval);
+      bitrateInterval = setInterval(() => {
+        document.getElementById('badge-bitrate').textContent = `${(2.2 + Math.random() * 1.4).toFixed(1)}Mbps`;
+        updateTimeDisplay();
+      }, 2000);
+    }
+
+    function closeFullscreenPlayer() {
+      clearInterval(bitrateInterval);
+      closeFsPopups();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      const pl = getActivePlaylist();
+      const isLiveCh = pl && pl.channels.some(c => c.id === activeChannel?.id);
+      if (isLiveCh) {
+        showScreen('screen-epg');
+        attachStream(document.getElementById('epg-video'), activeChannel.url, 'epg-spinner');
+      } else {
+        stopAllVideos();
+        showScreen('screen-main');
+      }
+    }
+
+    function updateStreamMetrics(v) {
+      if (v.videoWidth && v.videoHeight) {
+        const tag = v.videoHeight >= 2160 ? '4K' : (v.videoHeight >= 1080 ? 'FHD' : (v.videoHeight >= 720 ? 'HD' : 'SD'));
+        document.getElementById('badge-res').textContent = `${v.videoWidth} x ${v.videoHeight} (${tag})`;
+      }
+    }
+
+    function updateTimeDisplay() {
+      const v = document.getElementById('fs-video');
+      if (!v || isNaN(v.currentTime)) return;
+      const cur = Math.floor(v.currentTime);
+      const hasDur = isFinite(v.duration) && v.duration > 0;
+      document.getElementById('fs-time-now').textContent = formatHMS(cur);
+      document.getElementById('fs-time-total').textContent = hasDur ? formatHMS(Math.floor(v.duration)) : 'LIVE';
+      const pct = hasDur ? Math.min(100, Math.max(5, (cur / v.duration) * 100)) : 100;
+      document.getElementById('fs-scrub-progress').style.width = `${pct}%`;
+    }
+
+    function formatHMS(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function seekFsVideo(e) {
+      e.stopPropagation();
+      const v = document.getElementById('fs-video');
+      if (!isFinite(v.duration) || v.duration <= 0) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      v.currentTime = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * v.duration;
+      updateTimeDisplay();
+    }
+
+    function togglePlayPause() {
+      const v = document.getElementById('fs-video');
+      const btn = document.getElementById('fs-play-btn');
+      if (v.paused) {
+        v.play().catch(() => {});
+        btn.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+      } else {
+        v.pause();
+        btn.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><polygon points="7,4 20,12 7,20"/></svg>`;
+      }
+      resetFsHudTimer();
+    }
+
+    function zapChannel(delta) {
+      const pl = getActivePlaylist();
+      if (!pl || !pl.channels.length) return;
+      const idx = pl.channels.findIndex(c => c.id === activeChannel?.id);
+      const nextIdx = (idx + delta + pl.channels.length) % pl.channels.length;
+      activeChannel = pl.channels[nextIdx];
+      document.getElementById('fs-channel-name').textContent = activeChannel.name;
+      document.getElementById('fs-show-name').textContent = activeChannel.nowShow || 'Live Broadcast';
+      attachStream(document.getElementById('fs-video'), activeChannel.url, 'fs-spinner');
+      updateFavIcons();
+      renderPortraitEpg();
+      showToast(`Switched to ${activeChannel.name}`);
+      resetFsHudTimer();
+    }
+
+    function showFsHud() {
+      if (fsLocked) return;
+      document.getElementById('fs-hud').classList.remove('hidden');
+      resetFsHudTimer();
+    }
+
+    function toggleFsHud() {
+      closeFsPopups();
+      if (fsLocked) return;
+      const hud = document.getElementById('fs-hud');
+      hud.classList.toggle('hidden');
+      if (!hud.classList.contains('hidden')) resetFsHudTimer();
+    }
+
+    function resetFsHudTimer() {
+      clearTimeout(fsHudTimeout);
+      fsHudTimeout = setTimeout(() => {
+        if (!document.getElementById('fs-settings-popover').classList.contains('open')) {
+          document.getElementById('fs-hud').classList.add('hidden');
+        }
+      }, 6000);
+    }
+
+    function toggleScreenLock(lock) {
+      fsLocked = lock;
+      document.getElementById('fs-hud').classList.toggle('hidden', lock);
+      document.getElementById('unlock-fab').classList.toggle('show', lock);
+      closeFsPopups();
+      showToast(lock ? 'Player controls locked' : 'Player controls unlocked');
+    }
+
+    function cycleSleepTimer() {
+      const steps = [0, 15, 30, 60];
+      sleepTimerMin = steps[(steps.indexOf(sleepTimerMin) + 1) % steps.length];
+      showToast(sleepTimerMin ? `Sleep timer: ${sleepTimerMin} min` : 'Sleep timer Off');
+    }
+
+    function toggleFsSettings(e) {
+      e.stopPropagation();
+      const pop = document.getElementById('fs-settings-popover');
+      if (pop.classList.contains('open')) {
+        pop.classList.remove('open');
+      } else {
+        renderFsSettingsMain();
+        pop.classList.add('open');
+        clearTimeout(fsHudTimeout);
+      }
+    }
+
+    function closeFsPopups() {
+      document.getElementById('fs-settings-popover').classList.remove('open');
+      document.getElementById('channels-drawer').classList.remove('open');
+    }
+
+    function renderFsSettingsMain() {
+      document.getElementById('fs-settings-popover').innerHTML = `
+        <button class="pop-item" onclick="renderFsSubmenu('subtitles')"><span class="pop-item-left">Subtitles Tracks</span><span>›</span></button>
+        <button class="pop-item" onclick="renderFsSubmenu('audio')"><span class="pop-item-left">Audio Tracks</span><span>›</span></button>
+        <button class="pop-item" onclick="renderFsSubmenu('video')"><span class="pop-item-left">Video Tracks</span><span>›</span></button>
+        <button class="pop-item" onclick="renderFsSubmenu('aspect')"><span class="pop-item-left">Aspect Ratio</span><span>›</span></button>
+      `;
+    }
+
+    function renderFsSubmenu(kind) {
+      const pop = document.getElementById('fs-settings-popover');
+      if (kind === 'aspect') {
+        const ratios = ['Auto', 'Fill', '21:9', '19.5:9', '16:10', '16:9', '5:4', '4:3'];
+        pop.innerHTML = `
+          <button class="pop-item" onclick="renderFsSettingsMain()" style="font-weight:700;"><span>Aspect Ratio</span><span>⌄</span></button>
+          <div class="pop-divider"></div>
+          ${ratios.map(r => `<button class="pop-item" onclick="applyAspectRatio('${r}')"><span>${r === currentAspect ? '✓ ' : '&nbsp;&nbsp;&nbsp;'}${r}</span></button>`).join('')}
+        `;
+      } else if (kind === 'video') {
+        const levels = hlsInstance && hlsInstance.levels ? hlsInstance.levels : [];
+        pop.innerHTML = `
+          <button class="pop-item" onclick="renderFsSettingsMain()" style="font-weight:700;"><span>Video Tracks</span><span>⌄</span></button>
+          <div class="pop-divider"></div>
+          <button class="pop-item" onclick="setHlsQuality(-1)"><span>✓ Auto (Adaptive)</span></button>
+          ${levels.map((l, idx) => `<button class="pop-item" onclick="setHlsQuality(${idx})"><span>${l.height}p (${Math.round((l.bitrate||0)/1000)} kbps)</span></button>`).join('')}
+        `;
+      } else if (kind === 'audio') {
+        pop.innerHTML = `
+          <button class="pop-item" onclick="renderFsSettingsMain()" style="font-weight:700;"><span>Audio Tracks</span><span>⌄</span></button>
+          <div class="pop-divider"></div>
+          <button class="pop-item" onclick="showToast('Audio: Default Track');closeFsPopups()"><span>✓ Track 1 - Default</span></button>
+        `;
+      } else {
+        pop.innerHTML = `
+          <button class="pop-item" onclick="renderFsSettingsMain()" style="font-weight:700;"><span>Subtitles Tracks</span><span>⌄</span></button>
+          <div class="pop-divider"></div>
+          <button class="pop-item" onclick="showToast('Subtitles Off');closeFsPopups()"><span>✓ Disabled</span></button>
+        `;
+      }
+    }
+
+    function setHlsQuality(levelIdx) {
+      if (hlsInstance) hlsInstance.currentLevel = levelIdx;
+      showToast(levelIdx === -1 ? 'Video Quality: Auto' : 'Video Quality updated');
+      closeFsPopups();
+    }
+
+    function applyAspectRatio(ratio) {
+      currentAspect = ratio;
+      const v = document.getElementById('fs-video');
+      v.style.width = '100%';
+      v.style.height = '100%';
+      v.style.aspectRatio = 'auto';
+      if (ratio === 'Auto') v.style.objectFit = 'contain';
+      else if (ratio === 'Fill') v.style.objectFit = 'cover';
+      else {
+        v.style.objectFit = 'fill';
+        v.style.width = 'auto';
+        v.style.maxWidth = '100%';
+        v.style.aspectRatio = ratio.replace(':', ' / ');
+      }
+      if (document.getElementById('fs-settings-popover').classList.contains('open')) renderFsSubmenu('aspect');
+      showToast(`Aspect Ratio: ${ratio}`);
+    }
+
+    function toggleChannelsDrawer(open) {
+      document.getElementById('channels-drawer').classList.toggle('open', open);
+    }
+
+    function renderDrawerChannels() {
+      const pl = getActivePlaylist();
+      if (!pl) return;
+      document.getElementById('drawer-channel-list').innerHTML = pl.channels.slice(0, 80).map(ch => `
+        <div class="channel-card" style="padding:10px;" onclick="selectDrawerChannel('${ch.id}')">
+          <div class="ch-thumb" style="width:42px;height:42px;background:${ch.logoBg || '#111'}">
+            ${ch.logo ? `<img src="${escapeHtml(proxyImageIfNeeded(ch.logo))}" loading="lazy" alt="" onerror="this.remove();" />` : escapeHtml(ch.logoText || 'TV')}
+          </div>
+          <div class="ch-meta">
+            <div class="ch-name" style="font-size:14px;">${escapeHtml(ch.name)}</div>
+            <div class="ch-epg" style="margin-bottom:0;font-size:12px;">${escapeHtml(ch.group || 'Live')}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectDrawerChannel(chId) {
+      const pl = getActivePlaylist();
+      const ch = pl.channels.find(c => c.id === chId);
+      if (!ch) return;
+      activeChannel = ch;
+      document.getElementById('fs-channel-name').textContent = ch.name;
+      document.getElementById('fs-show-name').textContent = ch.nowShow || 'Live Broadcast';
+      attachStream(document.getElementById('fs-video'), ch.url, 'fs-spinner');
+      toggleChannelsDrawer(false);
+    }
+
+    function initVerticalSlider(containerId, fillId, initialVal, onChange) {
+      const el = document.getElementById(containerId);
+      const fill = document.getElementById(fillId);
+      let dragging = false;
+      const update = (clientY) => {
+        const rect = el.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
+        fill.style.height = `${Math.round(ratio * 100)}%`;
+        onChange(ratio);
+      };
+      el.addEventListener('pointerdown', (e) => { e.stopPropagation(); dragging = true; el.setPointerCapture(e.pointerId); update(e.clientY); });
+      el.addEventListener('pointermove', (e) => { if (!dragging) return; e.stopPropagation(); update(e.clientY); });
+      el.addEventListener('pointerup', (e) => { dragging = false; e.stopPropagation(); });
+    }
+
+    /* ================= FAVORITES, PIP, INFO ================= */
+    function toggleFavoriteCurrent() {
+      if (!activeChannel) return;
+      const exists = state.favorites.includes(activeChannel.id);
+      state.favorites = exists
+        ? state.favorites.filter(id => id !== activeChannel.id)
+        : [...state.favorites, activeChannel.id];
+      showToast(exists ? 'Removed from Favorites' : 'Added to Favorites');
+      saveState();
+      updateFavIcons();
+    }
+
+    function updateFavIcons() {
+      const isFav = activeChannel && state.favorites.includes(activeChannel.id);
+      ['epg-fav-btn', 'fs-fav-btn'].forEach(id => {
+        const btn = document.getElementById(id);
+        btn.classList.toggle('fav-active', !!isFav);
+        const path = btn.querySelector('path');
+        if (path) path.setAttribute('fill', isFav ? '#e51937' : 'none');
+      });
+    }
+
+    async function triggerPiP(videoId) {
+      const v = document.getElementById(videoId);
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else if (v.requestPictureInPicture) await v.requestPictureInPicture();
+        else showToast('Picture-in-Picture not supported on this browser.');
+      } catch (e) {
+        showToast('Start playing video first to enable PiP.');
+      }
+    }
+
+    function showStreamInfoToast() {
+      showToast(`${activeChannel?.name || 'Stream'} • ${document.getElementById('badge-res').textContent}`);
+    }
+
+    /* ================= PLAYLISTS MANAGER ================= */
+    function openManager() {
+      reorderMode = false;
+      document.getElementById('reorder-btn').classList.remove('active');
+      showScreen('screen-manager');
+      renderManagerList();
+    }
+
+    function closeManager() {
+      if (state.playlists.length === 0) showScreen('screen-welcome');
+      else { showScreen('screen-main'); renderMainScreen(); }
+    }
+
+    function toggleReorderMode() {
+      reorderMode = !reorderMode;
+      document.getElementById('reorder-btn').classList.toggle('active', reorderMode);
+      renderManagerList();
+    }
+
+    async function movePlaylist(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.playlists.length) return;
+      const [item] = state.playlists.splice(idx, 1);
+      state.playlists.splice(target, 0, item);
+      await saveState();
+      renderManagerList();
+    }
+
+    function renderManagerList() {
+      document.getElementById('manager-count').textContent = `All Playlist (${state.playlists.length})`;
+      const container = document.getElementById('manager-list');
+      if (!state.playlists.length) {
+        container.innerHTML = `<div style="text-align:center;color:#8e8e93;padding:50px 20px;">No playlists added yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.playlists.map((pl, idx) => `
+        <div class="playlist-row ${pl.id === state.activePlaylistId ? 'selected-pl' : ''}" onclick="${reorderMode ? '' : `openContextMenu('${pl.id}')`}">
+          <div>
+            <div class="pl-row-title">${escapeHtml(pl.name)}</div>
+            <div class="pl-row-sub">${(pl.type || 'M3U').toUpperCase()} • ${pl.channels.length} channels ${pl.id === state.activePlaylistId ? '• Active' : ''}</div>
+          </div>
+          ${reorderMode ? `
+            <div style="display:flex;gap:6px;">
+              <button class="close-pill" style="padding:6px 10px;" onclick="movePlaylist(${idx},-1)">↑</button>
+              <button class="close-pill" style="padding:6px 10px;" onclick="movePlaylist(${idx},1)">↓</button>
+            </div>
+          ` : `
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button class="close-pill" style="padding:6px 12px;font-size:12.5px;" onclick="event.stopPropagation();activatePlaylist('${pl.id}')">Open</button>
+              <span style="color:#8e8e93;font-size:20px;">⋯</span>
+            </div>
+          `}
+        </div>
+      `).join('');
+    }
+
+    async function activatePlaylist(id) {
+      state.activePlaylistId = id;
+      currentCategory = '';
+      visibleLimit = 100;
+      await saveState();
+      showScreen('screen-main');
+      renderMainScreen();
+    }
+
+    function openContextMenu(plId) {
+      contextPlaylistId = plId;
+      const pl = state.playlists.find(p => p.id === plId);
+      if (!pl) return;
+      document.getElementById('ctx-title').textContent = pl.name;
+      document.getElementById('modal-context').classList.add('open');
+    }
+
+    function closeContextMenu() {
+      document.getElementById('modal-context').classList.remove('open');
+    }
+
+    async function ctxForceUpdate() {
+      const pl = state.playlists.find(p => p.id === contextPlaylistId);
+      closeContextMenu();
+      if (!pl) return;
+      showToast(`Updating "${pl.name}"...`);
+      try {
+        if (pl.type === 'xc') {
+          const res = await fetchXcPlaylist(pl.portal, pl.username, pl.password);
+          pl.channels = res.channels;
+          pl.movies = res.movies;
+          pl.shows = res.shows;
+          pl.expiry = res.expiry;
+          pl.status = res.status;
+        } else if (pl.url && pl.url.startsWith('http')) {
+          const text = await smartFetchText(pl.url);
+          const parsed = parseM3U(text);
+          if (parsed.length) pl.channels = parsed;
+        }
+        await saveState();
+        renderManagerList();
+        showToast(`Updated "${pl.name}" (${pl.channels.length} channels)`);
+      } catch (e) {
+        showToast('Update failed: ' + e.message);
+      }
+    }
+
+    function ctxEditPlaylist() {
+      const id = contextPlaylistId;
+      closeContextMenu();
+      openAddPlaylistModal(id);
+    }
+
+    async function ctxDeletePlaylist() {
+      state.playlists = state.playlists.filter(p => p.id !== contextPlaylistId);
+      if (state.activePlaylistId === contextPlaylistId) state.activePlaylistId = state.playlists[0]?.id || null;
+      await saveState();
+      closeContextMenu();
+      renderManagerList();
+      showToast('Playlist deleted');
+    }
+
+    function ctxSubscriptionInfo() {
+      const pl = state.playlists.find(p => p.id === contextPlaylistId);
+      closeContextMenu();
+      if (!pl) return;
+      openDialog('Subscription Info', `
+        <strong>Playlist:</strong> ${escapeHtml(pl.name)}<br>
+        <strong>Type:</strong> ${(pl.type || 'M3U').toUpperCase()}<br>
+        <strong>Status:</strong> <span style="color:#30d158;">${escapeHtml(pl.status || 'Active')}</span><br>
+        <strong>Added On:</strong> ${escapeHtml(pl.createdAt || 'Today')}<br>
+        <strong>Expiry Date:</strong> ${escapeHtml(pl.expiry || 'Unlimited')}<br>
+        <strong>Channels:</strong> ${pl.channels.length}
+      `, null);
+    }
+
+    /* ================= ACCOUNT & SEARCH ================= */
+    function openAccountModal(mode) {
+      if (mode === 'login') {
+        openDialog('SKD Player Login', `
+          <p style="margin-bottom:12px;">Sign in to your SKD Player dashboard to sync playlists.</p>
+          <input id="acc-email" type="email" placeholder="Email Address" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3a3a3c;background:#1c1c1e;color:#fff;margin-bottom:8px;" />
+          <input id="acc-pass" type="password" placeholder="Password" style="width:100%;padding:10px;border-radius:10px;border:1px solid #3a3a3c;background:#1c1c1e;color:#fff;" />
+        `, () => { closeDialogModal(); showToast('SKD Player device activated!'); });
+      } else {
+        const code = 'SKD-' + Math.floor(100000 + Math.random() * 900000);
+        openDialog('Management Code', `
+          <p style="margin-bottom:12px;">Enter this code on your SKD Player Web Dashboard:</p>
+          <div style="text-align:center;font-size:26px;font-weight:800;letter-spacing:3px;color:#0a84ff;padding:12px;background:#1c1c1e;border-radius:14px;">${code}</div>
+        `, () => { navigator.clipboard?.writeText(code); closeDialogModal(); showToast('Code copied!'); }, 'Copy Code');
+      }
+    }
+
+    function openDialog(title, html, onConfirm, confirmLabel = 'Continue') {
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-body').innerHTML = html;
+      const btn = document.getElementById('dialog-confirm-btn');
+      if (onConfirm) { btn.classList.remove('hidden'); btn.textContent = confirmLabel; btn.onclick = onConfirm; }
+      else btn.classList.add('hidden');
+      document.getElementById('modal-dialog').classList.add('open');
+    }
+
+    function closeDialogModal() { document.getElementById('modal-dialog').classList.remove('open'); }
+
+    function openSearchModal() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('modal-search').classList.add('open');
+      renderSearchResults();
+      setTimeout(() => document.getElementById('search-input').focus(), 100);
+    }
+
+    function closeSearchModal() { document.getElementById('modal-search').classList.remove('open'); }
+
+    function renderSearchResults() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const pl = getActivePlaylist();
+      const box = document.getElementById('search-results');
+      if (!pl) return;
+      const matches = pl.channels.filter(c => c.name.toLowerCase().includes(q) || (c.group || '').toLowerCase().includes(q));
+      box.innerHTML = matches.length
+        ? matches.slice(0, 40).map(ch => `
+            <div class="channel-card" onclick="closeSearchModal();openChannel('${ch.id}')">
+              <div class="ch-thumb" style="width:46px;height:46px;background:${ch.logoBg || '#141418'}">
+                ${ch.logo ? `<img src="${escapeHtml(proxyImageIfNeeded(ch.logo))}" loading="lazy" alt="" onerror="this.remove();" />` : escapeHtml(ch.logoText || 'TV')}
+              </div>
+              <div class="ch-meta">
+                <div class="ch-name" style="font-size:15px;">${escapeHtml(ch.name)}</div>
+                <div class="ch-epg" style="margin-bottom:0;">${escapeHtml(ch.group || 'Live TV')}</div>
+              </div>
+            </div>
+          `).join('')
+        : `<div style="text-align:center;color:#8e8e93;padding:40px 0;">No matching channels found.</div>`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
