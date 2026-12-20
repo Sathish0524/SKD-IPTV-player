@@ -1,8 +1,25 @@
+function detectMimeType(urlStr, upstreamType) {
+  const lower = (upstreamType || '').toLowerCase();
+  const isGeneric = !lower || lower.includes('octet-stream') || lower.includes('text/plain');
+  if (!isGeneric) return upstreamType;
+
+  const cleanPath = urlStr.split('?')[0].toLowerCase();
+  if (cleanPath.endsWith('.m3u8')) return 'application/vnd.apple.mpegurl';
+  if (cleanPath.endsWith('.ts')) return 'video/mp2t';
+  if (cleanPath.endsWith('.m4s')) return 'video/iso.segment';
+  if (cleanPath.endsWith('.mp4') || cleanPath.endsWith('.m4v')) return 'video/mp4';
+  if (cleanPath.endsWith('.mov')) return 'video/quicktime';
+  if (cleanPath.endsWith('.webm')) return 'video/webm';
+  if (cleanPath.endsWith('.mkv')) return 'video/x-matroska';
+  if (cleanPath.endsWith('.aac')) return 'audio/aac';
+  return upstreamType || 'application/octet-stream';
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range');
-  res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Content-Type');
+  res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Content-Type, Accept-Ranges');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -19,7 +36,8 @@ module.exports = async (req, res) => {
   try {
     const headers = {
       'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
-      'Accept': '*/*'
+      'Accept': '*/*',
+      'Connection': 'keep-alive'
     };
     if (req.headers.range) {
       headers['Range'] = req.headers.range;
@@ -32,8 +50,9 @@ module.exports = async (req, res) => {
       signal: controller.signal
     });
 
-    const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
     const finalUrl = upstream.url || targetUrl;
+    const rawType = upstream.headers.get('content-type') || '';
+    const contentType = detectMimeType(finalUrl, rawType);
 
     const maybeHls =
       contentType.toLowerCase().includes('mpegurl') ||
@@ -78,16 +97,15 @@ module.exports = async (req, res) => {
       return res.status(200).send(text);
     }
 
-    // Stream video chunks directly as they arrive (prevents buffering stalls & payload crashes)
     res.status(upstream.status);
     res.setHeader('Content-Type', contentType);
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
+
     const contentLength = upstream.headers.get('content-length');
     const contentRange = upstream.headers.get('content-range');
-    const acceptRanges = upstream.headers.get('accept-ranges');
     if (contentLength) res.setHeader('Content-Length', contentLength);
     if (contentRange) res.setHeader('Content-Range', contentRange);
-    if (acceptRanges) res.setHeader('Accept-Ranges', acceptRanges);
 
     if (req.method === 'HEAD' || !upstream.body) {
       return res.end();
