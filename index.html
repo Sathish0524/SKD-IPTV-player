@@ -27,8 +27,6 @@
       --text-secondary: #8e8e98;
       --accent-blue: #0a84ff;
       --accent-red: #e51937;
-      --accent-red-glow: rgba(229, 25, 55, 0.28);
-      --accent-blue-glow: rgba(10, 132, 255, 0.24);
       --accent-green: #30d158;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -75,36 +73,168 @@
     }
     .screen.active { display: flex; }
 
-    /* ---------------- 1. SPLASH SCREEN ---------------- */
+    /* ---------------- 1. JIOHOTSTAR-STYLE SPLASH SCREEN ---------------- */
     #screen-splash {
-      background: #000000;
+      background: radial-gradient(circle at 50% 45%, #0c1033 0%, #050714 48%, #020205 100%);
       align-items: center;
       justify-content: center;
-      z-index: 100;
-      animation: fadeOutSplash 0.35s ease 1.1s forwards;
+      z-index: 120;
+      overflow: hidden;
+      animation: splashExit 0.5s cubic-bezier(0.4, 0, 0.2, 1) 2.25s forwards;
     }
-    @keyframes fadeOutSplash {
-      to { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    @keyframes splashExit {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.08); visibility: hidden; pointer-events: none; }
+    }
+
+    .splash-aurora {
+      position: absolute;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        #0066ff,
+        #00d4ff,
+        #8a2be2,
+        #ff007a,
+        #ff2a54,
+        #0066ff
+      );
+      filter: blur(74px);
+      opacity: 0;
+      animation: auroraBloom 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes auroraBloom {
+      0% { transform: scale(0.2) rotate(-40deg); opacity: 0; }
+      35% { transform: scale(1.08) rotate(35deg); opacity: 0.72; }
+      75% { transform: scale(0.95) rotate(110deg); opacity: 0.52; }
+      100% { transform: scale(1.25) rotate(160deg); opacity: 0.28; }
+    }
+
+    .splash-ring {
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 36px rgba(0, 140, 255, 0.7), inset 0 0 28px rgba(255, 0, 122, 0.65);
+      opacity: 0;
+      animation: ringPulse 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+    }
+
+    @keyframes ringPulse {
+      0% { transform: scale(0.3); opacity: 0; }
+      35% { opacity: 0.9; }
+      100% { transform: scale(2.15); opacity: 0; }
+    }
+
+    .splash-star-flare {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      pointer-events: none;
+      opacity: 0;
+      animation: starFlare 1.45s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+    }
+
+    @keyframes starFlare {
+      0% { transform: scale(0.15) rotate(-45deg); opacity: 0; }
+      30% { transform: scale(1.15) rotate(12deg); opacity: 1; }
+      70% { transform: scale(0.92) rotate(32deg); opacity: 0.65; }
+      100% { transform: scale(1.35) rotate(55deg); opacity: 0; }
     }
 
     .brand-logo-wrap {
+      position: relative;
+      z-index: 5;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
-      animation: popIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+      gap: 16px;
     }
-    @keyframes popIn {
-      from { transform: scale(0.86); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
+
+    .splash-emblem {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 12px 32px rgba(255, 0, 122, 0.45)) drop-shadow(0 0 24px rgba(0, 122, 255, 0.55));
+      opacity: 0;
+      animation: emblemReveal 0.85s cubic-bezier(0.22, 1.25, 0.36, 1) 0.18s forwards;
     }
+
+    @keyframes emblemReveal {
+      0% { transform: scale(0.45) translateY(16px); opacity: 0; }
+      65% { transform: scale(1.06) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .splash-spark {
+      position: absolute;
+      top: -10px;
+      right: -12px;
+      width: 34px;
+      height: 34px;
+      opacity: 0;
+      animation: miniSpark 1.3s ease 0.55s forwards;
+    }
+
+    @keyframes miniSpark {
+      0% { transform: scale(0) rotate(0deg); opacity: 0; }
+      40% { transform: scale(1.25) rotate(45deg); opacity: 1; }
+      100% { transform: scale(0.85) rotate(90deg); opacity: 0.85; }
+    }
+
     .brand-wordmark {
-      font-size: 40px;
-      font-weight: 800;
-      letter-spacing: -0.6px;
+      position: relative;
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      opacity: 0;
+      animation: wordmarkReveal 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) 0.45s forwards;
     }
-    .brand-wordmark .red { color: var(--accent-red); }
-    .brand-wordmark .white { color: #ffffff; }
+
+    @keyframes wordmarkReveal {
+      0% { transform: translateY(18px) scale(0.92); opacity: 0; filter: blur(6px); }
+      100% { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); }
+    }
+
+    .brand-wordmark .skd-grad {
+      background: linear-gradient(120deg, #ff2a54 0%, #ff007a 42%, #ffffff 50%, #3b9eff 62%, #00d4ff 100%);
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: textShimmer 1.35s ease 0.65s forwards;
+    }
+
+    .brand-wordmark .player-white {
+      color: #ffffff;
+      text-shadow: 0 4px 24px rgba(0, 132, 255, 0.35);
+    }
+
+    @keyframes textShimmer {
+      0% { background-position: 110% center; }
+      100% { background-position: 0% center; }
+    }
+
+    .splash-tagline {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 3.2px;
+      text-transform: uppercase;
+      color: rgba(210, 224, 255, 0.78);
+      opacity: 0;
+      animation: taglineFade 0.65s ease 0.85s forwards;
+    }
+
+    @keyframes taglineFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     /* ---------------- 2. WELCOME SCREEN ---------------- */
     #screen-welcome {
@@ -161,7 +291,6 @@
       height: 1px;
       background: rgba(255,255,255,0.1);
     }
-    .welcome-footnote { font-size: 12.5px !important; margin-top: 14px; margin-bottom: 0 !important; }
 
     .demo-quick-btn {
       margin-top: 22px;
@@ -265,7 +394,7 @@
       box-shadow: 0 4px 16px rgba(255, 255, 255, 0.16);
     }
 
-    /* Favorites Toolbar (All Favorites Toggle + Drag Reorder Mode) */
+    /* Favorites Toolbar */
     .fav-toolbar {
       display: flex;
       align-items: center;
@@ -363,22 +492,13 @@
       border-radius: 18px;
       padding: 12px 10px 11px;
       cursor: pointer;
-      transition: transform 0.14s, border-color 0.16s, box-shadow 0.16s;
+      transition: transform 0.14s, border-color 0.16s;
       user-select: none;
       -webkit-user-select: none;
     }
-    .channel-tile:active {
-      transform: scale(0.97);
-      border-color: rgba(255,255,255,0.22);
-    }
-    .channel-tile.dragging-source {
-      opacity: 0.28;
-      border: 1.5px dashed var(--accent-blue);
-    }
-    .channel-tile.reorder-wiggle {
-      border-color: rgba(10, 132, 255, 0.45);
-      touch-action: none;
-    }
+    .channel-tile:active { transform: scale(0.97); border-color: rgba(255,255,255,0.22); }
+    .channel-tile.dragging-source { opacity: 0.28; border: 1.5px dashed var(--accent-blue); }
+    .channel-tile.reorder-wiggle { border-color: rgba(10, 132, 255, 0.45); touch-action: none; }
 
     .tile-logo-wrap {
       width: 100%;
@@ -396,12 +516,7 @@
       font-size: 16px;
       color: #fff;
     }
-    .tile-logo-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      pointer-events: none;
-    }
+    .tile-logo-wrap img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 
     .tile-name {
       width: 100%;
@@ -469,6 +584,21 @@
       opacity: 0.95;
     }
 
+    .empty-fav-card {
+      background: rgba(24, 24, 30, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 28px 18px;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .empty-fav-card p {
+      color: #a0a0ac;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
     .load-more-btn {
       width: 100%;
       margin-top: 14px;
@@ -488,12 +618,8 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
     }
-    @media (min-width: 700px) {
-      .vod-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    }
-    @media (min-width: 1000px) {
-      .vod-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
-    }
+    @media (min-width: 700px) { .vod-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } }
+    @media (min-width: 1000px) { .vod-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; } }
 
     .vod-card {
       background: var(--bg-card);
@@ -539,7 +665,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Section Header on Home */
     .section-head {
       display: flex;
       align-items: center;
@@ -548,7 +673,7 @@
     }
     .section-head h3 { font-size: 17px; font-weight: 800; letter-spacing: -0.2px; }
 
-    /* Bottom Floating Nav (Centered, Search moved to Top) */
+    /* Bottom Floating Nav */
     .bottom-nav-wrap {
       position: absolute;
       left: 0;
@@ -596,17 +721,11 @@
       cursor: pointer;
       transition: all 0.16s;
     }
-    .nav-item.active {
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-    }
+    .nav-item.active { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
     .nav-item.active svg { color: var(--accent-blue); }
 
-    /* ---------------- 5. NATIVE iOS PLAYER SCREEN (ONLY ADD TO FAVORITE + DEFAULT PLAYER) ---------------- */
-    #screen-player {
-      background: #000000;
-      z-index: 70;
-    }
+    /* ---------------- 5. NATIVE DEFAULT iOS PLAYER SCREEN ---------------- */
+    #screen-player { background: #000000; z-index: 70; }
 
     .player-top-bar {
       display: flex;
@@ -619,25 +738,9 @@
       flex-shrink: 0;
     }
 
-    .player-title-col {
-      flex: 1;
-      min-width: 0;
-    }
-    .player-title-col h2 {
-      font-size: 16.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .player-title-col p {
-      font-size: 12px;
-      color: var(--text-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 2px;
-    }
+    .player-title-col { flex: 1; min-width: 0; }
+    .player-title-col h2 { font-size: 16.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player-title-col p { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
     .fav-action-pill {
       display: inline-flex;
@@ -660,7 +763,6 @@
       color: #ff6b81;
     }
 
-    /* Clean hardware-accelerated native video container (no CSS filter / overlay bugs!) */
     .native-video-shell {
       position: relative;
       width: 100%;
@@ -967,16 +1069,49 @@
 </head>
 <body>
   <div id="app">
-    <!-- 1. SPLASH SCREEN -->
+    <!-- 1. JIOHOTSTAR-STYLE SPLASH SCREEN -->
     <section id="screen-splash" class="screen active">
+      <div class="splash-aurora"></div>
+      <div class="splash-ring"></div>
+
+      <!-- Large cosmic 4-point star flare -->
+      <svg class="splash-star-flare" viewBox="0 0 200 200" fill="none">
+        <defs>
+          <radialGradient id="starGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+            <stop offset="40%" stop-color="#53c2ff" stop-opacity="0.85"/>
+            <stop offset="75%" stop-color="#ff007a" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#ff007a" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <path d="M100 0 C104 76 124 96 200 100 C124 104 104 124 100 200 C96 124 76 104 0 100 C76 96 96 76 100 0 Z" fill="url(#starGrad)"/>
+      </svg>
+
       <div class="brand-logo-wrap">
-        <svg width="110" height="106" viewBox="0 0 120 116" fill="none">
-          <path d="M26 24C26 16.5 34.2 11.8 40.7 15.6L97.5 48.6C104 52.4 104 61.8 97.5 65.6L74 79.2" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M26 49V90C26 95 29.8 98 34 97" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="26" cy="35" r="11" fill="#E51937"/>
-          <path d="M35 96C46 84 48 52 55 52C60 52 61 73 66 73C71 73 74 56 79 56C83 56 86 70 92 70" stroke="#E51937" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <div class="brand-wordmark"><span class="red">SKD</span><span class="white">Player</span></div>
+        <div class="splash-emblem">
+          <svg width="114" height="110" viewBox="0 0 120 116" fill="none">
+            <defs>
+              <linearGradient id="skdHotGrad" x1="20" y1="20" x2="105" y2="100" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff007a"/>
+                <stop offset="55%" stop-color="#e51937"/>
+                <stop offset="100%" stop-color="#0a84ff"/>
+              </linearGradient>
+            </defs>
+            <path d="M26 24C26 16.5 34.2 11.8 40.7 15.6L97.5 48.6C104 52.4 104 61.8 97.5 65.6L74 79.2" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M26 49V90C26 95 29.8 98 34 97" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="26" cy="35" r="11" fill="url(#skdHotGrad)"/>
+            <path d="M35 96C46 84 48 52 55 52C60 52 61 73 66 73C71 73 74 56 79 56C83 56 86 70 92 70" stroke="url(#skdHotGrad)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <!-- Corner sparkle -->
+          <svg class="splash-spark" viewBox="0 0 40 40" fill="none">
+            <path d="M20 0 C21.5 14 26 18.5 40 20 C26 21.5 21.5 26 20 40 C18.5 26 14 21.5 0 20 C14 18.5 18.5 14 20 0 Z" fill="#ffffff"/>
+          </svg>
+        </div>
+
+        <div class="brand-wordmark">
+          <span class="skd-grad">SKD</span><span class="player-white"> Player</span>
+        </div>
+        <div class="splash-tagline">Live TV • Movies • Shows</div>
       </div>
     </section>
 
@@ -1014,7 +1149,7 @@
       </div>
     </section>
 
-    <!-- 3. MAIN SCREEN (TOP SEARCH + GRID VIEW ONLY) -->
+    <!-- 3. MAIN SCREEN (DEFAULT HOMEPAGE = FAVORITES) -->
     <section id="screen-main" class="screen">
       <header class="top-bar">
         <button class="circle-btn" onclick="openManager()" title="Playlists Manager">
@@ -1048,11 +1183,11 @@
 
       <div class="bottom-nav-wrap">
         <nav class="bottom-pill">
-          <button class="nav-item" data-tab="home" onclick="switchTab('home')">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
-            <span>Home</span>
+          <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <span>Favorites</span>
           </button>
-          <button class="nav-item active" data-tab="live" onclick="switchTab('live')">
+          <button class="nav-item" data-tab="live" onclick="switchTab('live')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="14" rx="2.5"/><path d="M8 21h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
             <span>Live TV</span>
           </button>
@@ -1068,7 +1203,7 @@
       </div>
     </section>
 
-    <!-- 4. NATIVE DEFAULT iOS PLAYER SCREEN (ONLY ADD TO FAVORITE + NATIVE VIDEO PLAYER) -->
+    <!-- 4. NATIVE DEFAULT iOS PLAYER SCREEN (ONLY ADD TO FAVORITE + DEFAULT PLAYER) -->
     <section id="screen-player" class="screen">
       <div class="player-top-bar">
         <button class="circle-btn" onclick="closePlayerScreen()" title="Back">
@@ -1090,7 +1225,6 @@
         <video id="main-video" controls playsinline webkit-playsinline autoplay preload="auto"></video>
       </div>
 
-      <!-- Shown only when watching a TV Show with multiple episodes -->
       <div id="series-episodes-panel" class="series-episodes-panel hidden">
         <div id="season-tabs" class="season-tabs"></div>
         <div id="episodes-list"></div>
@@ -1284,16 +1418,16 @@
     const DB_NAME = 'SKDPlayerDB';
     const STORE_NAME = 'appState';
     const STORAGE_KEY = 'skd_player_state_v2';
-    const AUTO_UPDATE_MS = 24 * 60 * 60 * 1000; // 24 hours
+    const AUTO_UPDATE_MS = 24 * 60 * 60 * 1000;
     const PUBLIC_TEST_HLS = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
     const PUBLIC_TEST_HLS_2 = 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8';
 
     let state = {
       playlists: [],
       activePlaylistId: null,
-      favorites: [], // Ordered array of { key, playlistId, itemId, mediaType }
+      favorites: [],
       allFavoritesToggle: true,
-      watchedHistory: [], // Array of { playlistId, itemId, mediaType }
+      watchedHistory: [],
       customProxy: ''
     };
 
@@ -1376,8 +1510,8 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
-    /* ================= RUNTIME VARS ================= */
-    let currentTab = 'live';
+    /* ================= RUNTIME VARS (DEFAULT HOMEPAGE = FAVORITES) ================= */
+    let currentTab = 'home';
     let currentCategory = '';
     let currentCategoriesList = [];
     let currentVodCategory = 'All';
@@ -1386,7 +1520,7 @@
     let sortMode = 0;
     let favReorderMode = false;
     let playlistReorderMode = false;
-    let activeMedia = null; // { playlistId, itemId, mediaType, name, subtitle, url, showObj }
+    let activeMedia = null;
     let activeSeriesSeasons = {};
     let activeSeasonKey = '';
     let activeEpisodeId = '';
@@ -1397,7 +1531,7 @@
     let hlsInstance = null;
     let isSubmitting = false;
 
-    /* ================= DETERMINISTIC ID HASH (PRESERVES FAVORITES ON AUTO-UPDATE) ================= */
+    /* ================= DETERMINISTIC ID HASH ================= */
     function hashStr(str) {
       let h = 2166136261;
       for (let i = 0; i < str.length; i++) {
@@ -1483,7 +1617,7 @@
       throw new Error(lastError);
     }
 
-    /* ================= M3U & XC PARSERS (LIVE + MOVIES + TV SHOWS) ================= */
+    /* ================= M3U & XC PARSERS ================= */
     function parseM3U(text, forceVod = false) {
       const lines = text.split(/\r?\n/);
       const channels = [];
@@ -1564,7 +1698,6 @@
         throw new Error('Invalid XC Username or Password.');
       }
 
-      // Fetch categories in parallel for speed
       const safeJson = async (url) => {
         try { return JSON.parse(await smartFetchText(url, null)); } catch { return []; }
       };
@@ -1636,7 +1769,7 @@
       return { channels, movies, shows, expiry, status };
     }
 
-    /* ================= DAILY AUTO-UPDATE (ONCE EVERY 24 HOURS) ================= */
+    /* ================= DAILY AUTO-UPDATE ================= */
     async function refreshSinglePlaylist(pl) {
       if (pl.type === 'xc' && pl.portal && pl.username) {
         const res = await fetchXcPlaylist(pl.portal, pl.username, pl.password, null);
@@ -1672,17 +1805,13 @@
           try {
             const ok = await refreshSinglePlaylist(pl);
             if (ok) updatedCount++;
-          } catch (e) {
-            // Skip silently if offline; will retry next launch
-          }
+          } catch (e) {}
         }
       }
 
       if (updatedCount > 0) {
         await saveState();
-        if (document.getElementById('screen-main').classList.contains('active')) {
-          renderMainScreen();
-        }
+        if (document.getElementById('screen-main').classList.contains('active')) renderMainScreen();
         showToast(`Auto-updated ${updatedCount} playlist${updatedCount > 1 ? 's' : ''} today`);
       }
     }
@@ -1750,17 +1879,20 @@
       await loadState();
       if (state.customProxy) document.getElementById('custom-proxy-url').value = state.customProxy;
 
+      // Render underlying screen immediately behind the JioHotstar splash so transition is seamless
+      if (state.playlists.length === 0) {
+        showScreen('screen-welcome');
+      } else {
+        if (!state.activePlaylistId) state.activePlaylistId = state.playlists[0].id;
+        currentTab = 'home'; // Default homepage = Favorites
+        showScreen('screen-main');
+        renderMainScreen();
+        runDailyAutoUpdates();
+      }
+
       setTimeout(() => {
         document.getElementById('screen-splash').classList.remove('active');
-        if (state.playlists.length === 0) {
-          showScreen('screen-welcome');
-        } else {
-          if (!state.activePlaylistId) state.activePlaylistId = state.playlists[0].id;
-          showScreen('screen-main');
-          renderMainScreen();
-          runDailyAutoUpdates();
-        }
-      }, 1250);
+      }, 2750);
     }
 
     /* ================= ADD / EDIT PLAYLIST MODAL ================= */
@@ -1960,7 +2092,7 @@
       }
     }
 
-    /* ================= RENDER MAIN SCREEN (GRID VIEW ONLY) ================= */
+    /* ================= RENDER MAIN SCREEN ================= */
     function switchTab(tab) {
       currentTab = tab;
       visibleLimit = 100;
@@ -1994,9 +2126,7 @@
       state.favorites.forEach(fav => {
         if (!state.allFavoritesToggle && activePl && fav.playlistId !== activePl.id) return;
         const found = findItemInPlaylists(fav.playlistId, fav.itemId, fav.mediaType || 'live');
-        if (found) {
-          entries.push({ fav, pl: found.pl, item: found.item });
-        }
+        if (found) entries.push({ fav, pl: found.pl, item: found.item });
       });
       return entries;
     }
@@ -2005,13 +2135,57 @@
       const pl = getActivePlaylist();
       if (!pl) return showScreen('screen-welcome');
 
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === currentTab));
       document.getElementById('active-playlist-title').textContent = pl.name;
       const catBar = document.getElementById('category-bar');
       const content = document.getElementById('main-content');
 
-      if (currentTab === 'live') {
+      if (currentTab === 'home') {
+        // DEFAULT HOMEPAGE = FAVORITES
+        catBar.classList.add('hidden');
+        const favEntries = getResolvedFavorites();
+        const recentEntries = state.watchedHistory
+          .map(h => {
+            const found = findItemInPlaylists(h.playlistId, h.itemId, h.mediaType || 'live');
+            return found ? { ...found, mediaType: h.mediaType || 'live' } : null;
+          })
+          .filter(Boolean)
+          .slice(0, 6);
+
+        content.innerHTML = `
+          <div class="fav-toolbar">
+            <div class="toggle-label" onclick="toggleAllFavoritesSwitch()">
+              <div class="ios-switch ${state.allFavoritesToggle ? 'on' : ''}"></div>
+              <span>All Favorites (${state.allFavoritesToggle ? 'All Playlists' : escapeHtml(pl.name)})</span>
+            </div>
+            <button class="mini-chip-btn ${favReorderMode ? 'active' : ''}" onclick="toggleFavReorderMode()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 9l4-4 4 4M5 15l4 4 4-4M15 6h5M15 12h5M15 18h5"/></svg>
+              ${favReorderMode ? 'Done' : 'Reorder'}
+            </button>
+          </div>
+
+          <div class="section-head">
+            <h3>My Favorites (${favEntries.length})</h3>
+          </div>
+          ${favEntries.length
+            ? `<div id="fav-drag-grid" class="channel-grid" style="margin-bottom:24px;">${favEntries.map(e => renderFavoriteTile(e.fav, e.pl, e.item)).join('')}</div>`
+            : `<div class="empty-fav-card">
+                 <p>No favorite channels yet.<br>Open any channel and tap <strong>Add to Favorite</strong> to pin it here.</p>
+                 <button class="pill-btn" style="padding:10px 22px;font-size:14px;" onclick="switchTab('live')">Browse Live TV</button>
+               </div>`}
+
+          ${recentEntries.length ? `
+            <div class="section-head">
+              <h3>Recently Watched</h3>
+            </div>
+            <div class="channel-grid">${recentEntries.map(r => renderChannelTile(r.pl.id, r.item, r.pl.name, r.mediaType)).join('')}</div>
+          ` : ''}
+        `;
+        if (favEntries.length) initFavoriteDragAndDrop();
+
+      } else if (currentTab === 'live') {
         const uniqueGroups = [...new Set((pl.channels || []).map(c => c.group || 'General'))];
-        currentCategoriesList = ['Favorites', 'All Channels', 'Watched History', ...uniqueGroups];
+        currentCategoriesList = ['All Channels', 'Favorites', 'Watched History', ...uniqueGroups];
         if (!currentCategoriesList.includes(currentCategory)) {
           currentCategory = uniqueGroups[0] || 'All Channels';
         }
@@ -2023,7 +2197,6 @@
           </button>
         `).join('');
 
-        // FAVORITES GRID (with All Favorites Toggle + Drag Reordering)
         if (currentCategory === 'Favorites') {
           const favEntries = getResolvedFavorites();
           const toolbarHtml = `
@@ -2033,17 +2206,14 @@
                 <span>All Favorites (${state.allFavoritesToggle ? 'All Playlists' : escapeHtml(pl.name)})</span>
               </div>
               <button class="mini-chip-btn ${favReorderMode ? 'active' : ''}" onclick="toggleFavReorderMode()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 9l4-4 4 4M5 15l4 4 4-4M15 6h5M15 12h5M15 18h5"/></svg>
                 ${favReorderMode ? 'Done' : 'Reorder'}
               </button>
             </div>
           `;
-
           if (!favEntries.length) {
-            content.innerHTML = toolbarHtml + `<div style="text-align:center;color:#8e8e98;padding:60px 20px;">No favorite channels yet.<br>Open any channel and tap <strong>Add to Favorite</strong>.</div>`;
+            content.innerHTML = toolbarHtml + `<div style="text-align:center;color:#8e8e98;padding:60px 20px;">No favorite channels yet.</div>`;
             return;
           }
-
           content.innerHTML = toolbarHtml +
             `<div id="fav-drag-grid" class="channel-grid">` +
             favEntries.map(e => renderFavoriteTile(e.fav, e.pl, e.item)).join('') +
@@ -2052,7 +2222,6 @@
           return;
         }
 
-        // REGULAR LIVE TV GRID
         let items = [];
         if (currentCategory === 'All Channels') {
           items = (pl.channels || []).map(ch => ({ pl, item: ch, mediaType: 'live' }));
@@ -2124,45 +2293,6 @@
           `).join('') +
           `</div>` +
           (hasMore ? `<button class="load-more-btn" onclick="loadMoreItems()">Load More (${list.length - visibleLimit} remaining)</button>` : '');
-
-      } else {
-        // HOME TAB (Grid view + All Favorites toggle + Continue Watching)
-        catBar.classList.add('hidden');
-        const favEntries = getResolvedFavorites();
-        const recentEntries = state.watchedHistory
-          .map(h => {
-            const found = findItemInPlaylists(h.playlistId, h.itemId, h.mediaType || 'live');
-            return found ? { ...found, mediaType: h.mediaType || 'live' } : null;
-          })
-          .filter(Boolean)
-          .slice(0, 6);
-
-        content.innerHTML = `
-          <div class="fav-toolbar">
-            <div class="toggle-label" onclick="toggleAllFavoritesSwitch()">
-              <div class="ios-switch ${state.allFavoritesToggle ? 'on' : ''}"></div>
-              <span>All Favorites (${state.allFavoritesToggle ? 'All Playlists' : escapeHtml(pl.name)})</span>
-            </div>
-            <button class="mini-chip-btn ${favReorderMode ? 'active' : ''}" onclick="toggleFavReorderMode()">
-              ${favReorderMode ? 'Done' : 'Reorder'}
-            </button>
-          </div>
-
-          <div class="section-head">
-            <h3>Favorites (${favEntries.length})</h3>
-          </div>
-          ${favEntries.length
-            ? `<div id="fav-drag-grid" class="channel-grid" style="margin-bottom:22px;">${favEntries.map(e => renderFavoriteTile(e.fav, e.pl, e.item)).join('')}</div>`
-            : `<div style="color:#8e8e98;font-size:13.5px;margin-bottom:24px;padding:12px 4px;">No favorites yet. Tap <strong>Add to Favorite</strong> inside any player.</div>`}
-
-          <div class="section-head">
-            <h3>Recently Watched</h3>
-          </div>
-          ${recentEntries.length
-            ? `<div class="channel-grid">${recentEntries.map(r => renderChannelTile(r.pl.id, r.item, r.pl.name, r.mediaType)).join('')}</div>`
-            : `<div style="color:#8e8e98;font-size:13.5px;padding:12px 4px;">Start watching channels, movies, or shows to see them here.</div>`}
-        `;
-        if (favEntries.length) initFavoriteDragAndDrop();
       }
     }
 
@@ -2293,7 +2423,6 @@
             const [moved] = state.favorites.splice(fromIdx, 1);
             state.favorites.splice(toIdx, 0, moved);
 
-            // Reorder DOM nodes smoothly in place
             const children = [...grid.children];
             const srcPos = children.indexOf(sourceTile);
             const tgtPos = children.indexOf(targetTile);
@@ -2318,7 +2447,7 @@
       grid.addEventListener('pointerdown', onPointerDown);
     }
 
-    /* ================= FAST NATIVE DEFAULT iOS PLAYER (LIVE + MOVIES + TV SHOWS) ================= */
+    /* ================= FAST NATIVE DEFAULT iOS PLAYER ================= */
     function buildPlayableUrl(url) {
       if (!url) return '';
       const customProxy = (state.customProxy || '').trim();
@@ -2351,7 +2480,6 @@
       videoEl.removeAttribute('src');
       videoEl.load();
 
-      // 1. Always use Apple's native AVPlayer for HLS on iOS/Safari (fixes black screen + fast hardware decode)
       if (isHls && canNativeHls) {
         videoEl.src = playUrl;
         videoEl.load();
@@ -2359,7 +2487,6 @@
         return;
       }
 
-      // 2. Non-Apple browsers (Chrome/Edge/Firefox on desktop/Android) for HLS
       if (isHls && window.Hls && Hls.isSupported()) {
         let netRetries = 0;
         let mediaRetries = 0;
@@ -2393,7 +2520,6 @@
         return;
       }
 
-      // 3. Direct MP4 / VOD / Series episode playback in native default player
       videoEl.src = playUrl;
       videoEl.load();
       videoEl.play().catch(() => {});
@@ -2404,7 +2530,6 @@
       if (!found) return showToast('Item not found.');
       const { pl, item } = found;
 
-      // Record watch history
       state.watchedHistory = [
         { playlistId, itemId, mediaType },
         ...state.watchedHistory.filter(h => !(h.playlistId === playlistId && h.itemId === itemId && h.mediaType === mediaType))
